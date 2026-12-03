@@ -67,6 +67,15 @@ th{color:var(--muted);font-weight:600;background:var(--panel2)}
 footer{color:var(--muted);text-align:center;font-size:13px;padding:30px 16px 50px;border-top:1px solid var(--line)}
 .err{color:var(--crit)}
 .sev-critical{--sev:var(--crit)}.sev-high{--sev:var(--high)}.sev-medium{--sev:var(--med)}.sev-low{--sev:var(--low)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:22px auto 0;text-align:left}
+@media(max-width:700px){.how{grid-template-columns:1fr}}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:#cfc9ea}.how b{color:var(--glow);display:block;margin-bottom:4px}
+.dk{display:inline-block;font-size:12px;border-radius:999px;padding:3px 9px;margin:2px 4px 2px 0;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.dk.hot{border-color:var(--crit);color:var(--crit)}.dk.warm{border-color:var(--high);color:var(--high)}
+.leak{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--crit);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.leak.ok{border-left-color:var(--glow)}
+.g pre{background:#0b0a12;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;overflow:auto;white-space:pre-wrap;color:#d8ffc8}
+h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
 .clean{font-size:18px;text-align:center;padding:40px;background:var(--panel);border-radius:16px}
 </style>
 </head>
@@ -81,7 +90,12 @@ footer{color:var(--muted);text-align:center;font-size:13px;padding:30px 16px 50p
   <div class="laws" id="laws">
     <span class="chip on" data-law="GDPR">EU GDPR</span><span class="chip on" data-law="CCPA">California CCPA</span><span class="chip on" data-law="LGPD">Brazil LGPD</span><span class="chip on" data-law="CL21719">Chile 21.719</span>
   </div>
-  <div class="hint">No site handy? <a href="#" id="demo">Open the haunted demo shop report</a></div>
+  <div class="hint">No site handy? <a href="#" id="demo">Scan our haunted demo shop</a> (a fictional store we built with typical mistakes, so you can see every ghost without naming a real brand).</div>
+  <div class="how">
+    <div><b>1. We visit like a new guest</b>A real browser opens the site and records every request before you answer the cookie banner.</div>
+    <div><b>2. We test it</b>We type a fake e-mail into forms (never submit), click "Accept", detect fingerprinting and ID syncing between ad companies.</div>
+    <div><b>3. We compare and cite</b>We read the privacy policy and match its promises against what we saw, with articles of GDPR, CCPA, LGPD and Chile's Ley 21.719.</div>
+  </div>
 </header>
 
 <main class="wrap">
@@ -99,11 +113,13 @@ footer{color:var(--muted);text-align:center;font-size:13px;padding:30px 16px 50p
     </div>
     <div class="tabs">
       <div class="tab on" data-tab="house">Haunted house</div>
+      <div class="tab" data-tab="flows">What data leaves</div>
       <div class="tab" data-tab="trackers">Who's watching</div>
       <div class="tab" data-tab="policy">Policy vs reality</div>
       <label class="tab" style="margin-left:auto"><input type="checkbox" id="ownerMode"> I own this site: show laws & fixes</label>
     </div>
     <div class="section on" id="sec-house"><div class="house" id="house"></div></div>
+    <div class="section" id="sec-flows"><div id="leakbox"></div><table><thead><tr><th>Company</th><th>When</th><th>Country</th><th>What they receive</th></tr></thead><tbody id="ft"></tbody></table><div id="extra"></div></div>
     <div class="section" id="sec-trackers"><table><thead><tr><th>Company</th><th>Purpose</th><th>When</th><th>HQ</th><th>Server</th><th>Hosts</th></tr></thead><tbody id="tt"></tbody></table></div>
     <div class="section" id="sec-policy"><table><thead><tr><th>The policy says</th><th>What we saw</th><th>Verdict</th></tr></thead><tbody id="pt"></tbody></table></div>
   </section>
@@ -126,11 +142,13 @@ document.querySelectorAll(".tab[data-tab]").forEach((t) => t.onclick = () => {
 $("#ownerMode").onchange = (e) => document.body.classList.toggle("owner-mode", e.target.checked);
 
 $("#f").onsubmit = (e) => { e.preventDefault(); scan($("#url").value.trim()); };
-$("#demo").onclick = async (e) => { e.preventDefault(); const r = await fetch("/samples/haunted-shop.json"); render(await r.json()); };
+$("#demo").onclick = (e) => { e.preventDefault(); const u = location.origin + "/haunted-shop/"; $("#url").value = u; scan(u); };
 $("#share").onclick = () => { const u = location.origin + "/?url=" + encodeURIComponent(current.site.url); navigator.clipboard?.writeText(u); $("#share").textContent = "Link copied"; };
 $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], { type: "application/json" })); a.download = "privacy-poltergeist-report.json"; a.click(); };
 
-const LINES = ["Opening the front door...", "Listening for footsteps before you say yes...", "Clicking \"Accept\" to see who else walks in...", "Reading the privacy policy by candlelight...", "Comparing promises with reality..."];
+const LABEL = {"page-url":"Pages you visit","page-title":"Page titles","referrer":"Where you came from","persistent-id":"Your tracking ID","click-id":"Ad click ID","device":"Device & screen","location":"Location","email":"E-mail (plain text)","email-hash":"E-mail (hashed)","phone":"Phone (plain text)","phone-hash":"Phone (hashed)","search-query":"What you search","ip-address":"IP address","session-replay":"Clicks, scrolls & typing"};
+const HOT = new Set(["email","phone","email-hash","phone-hash","session-replay","location"]), WARM = new Set(["persistent-id","click-id","page-url","search-query"]);
+const LINES = ["Opening the front door...", "Typing a fake e-mail to see who grabs it...", "Listening for footsteps before you say yes...", "Clicking \"Accept\" to see who else walks in...", "Reading the privacy policy by candlelight...", "Comparing promises with reality..."];
 async function scan(url) {
   if (!url) return;
   $("#result").style.display = "none";
@@ -155,7 +173,7 @@ function render(r) {
   $("#headline").textContent = r.headline;
   $("#site").innerHTML = esc(r.site.title || "") + " &middot; " + esc(r.site.finalUrl) + " &middot; scanned " + new Date(r.site.scannedAt).toLocaleString();
   const c = r.counts;
-  $("#stats").innerHTML = [[r.ghosts.length, "ghosts found"], [c.companies, "companies receiving data"], [c.beforeConsent, "before consent"], [c.countries.length, "countries: " + c.countries.join(", ")]]
+  $("#stats").innerHTML = [[r.ghosts.length, "ghosts found"], [c.companies, "companies receiving data"], [c.personalDataTypes ?? 0, "kinds of personal data sent"], [c.beforeConsent, "before consent"], [c.countries.length, "countries: " + c.countries.join(", ")]]
     .map(([n, l]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
   $("#house").innerHTML = r.ghosts.length ? r.ghosts.map((g) => `
     <article class="g sev-${g.severity}">
@@ -164,9 +182,19 @@ function render(r) {
       <p>${esc(g.detail)}</p>
       ${g.evidence.filter((x) => x && !x.startsWith("http")).map((q) => `<blockquote>"${esc(q)}"</blockquote>`).join("")}
       <div class="owner">${g.laws.map((l) => `<span class="law">${esc(l.law)}: ${esc(l.ref)}</span>`).join("")}
-        <div class="fix"><b>Fix:</b> ${esc(g.fix)}</div></div>
+        <div class="fix"><b>Fix:</b> ${esc(g.fix)}</div>${g.code ? `<pre>${esc(g.code)}</pre>` : ""}</div>
     </article>`).join("") : '<div class="clean">&#127773; No ghosts. This house is clean.</div>';
   $("#tt").innerHTML = r.trackers.map((t) => `<tr><td><b>${esc(t.owner)}</b></td><td>${esc(t.category)}</td><td><span class="pill ${t.phase === "before-consent" ? "pre" : "post"}">${t.phase === "before-consent" ? "before consent" : "after Accept"}</span></td><td>${flag(t.country)}</td><td>${flag(t.serverCountry)}</td><td style="word-break:break-all">${esc(t.hosts.join(", "))}</td></tr>`).join("") || '<tr><td colspan="6">No known trackers.</td></tr>';
+  const lt = r.leakTest || { attempted: false, leaks: [] };
+  $("#leakbox").innerHTML = !lt.attempted ? '<div class="leak ok"><b>Form leak test:</b> no e-mail field on this page, test skipped.</div>'
+    : lt.leaks.length ? `<div class="leak"><b>&#128123; Form leak test: FAILED.</b> We typed a fake e-mail into the "${esc(lt.field)}" field and did not submit. It reached: ${lt.leaks.map((l) => `<b>${esc(l.owner)}</b> (${esc(l.how)}${l.phase === "before-consent" ? ", before consent" : ""})`).join(", ")}.</div>`
+    : `<div class="leak ok"><b>Form leak test: passed.</b> We typed a fake e-mail into the "${esc(lt.field)}" field; no third party received it before submit.</div>`;
+  $("#ft").innerHTML = (r.flows || []).map((f) => `<tr><td><b>${esc(f.owner)}</b><br><small style="color:var(--muted)">${esc(f.category)}</small></td><td><span class="pill ${f.phase === "before-consent" ? "pre" : "post"}">${f.phase === "before-consent" ? "before consent" : "after Accept"}</span></td><td>${flag(f.country)}</td><td>${f.data.map((d) => `<span class="dk ${HOT.has(d) ? "hot" : WARM.has(d) ? "warm" : ""}" title="${esc((f.examples.find((e) => e.kind === d) || {}).param || "")}">${esc(LABEL[d] || d)}</span>`).join("")}</td></tr>`).join("") || '<tr><td colspan="4">No data flows to known trackers.</td></tr>';
+  const ex = [];
+  if ((r.idSyncs || []).length) ex.push(`<h4>Your ID is passed between companies</h4><table><tbody>${r.idSyncs.map((s) => `<tr><td><b>${esc(s.from)}</b> &rarr; <b>${esc(s.to)}</b></td><td style="word-break:break-all;color:var(--muted);font-size:12px">${esc(s.sample)}</td></tr>`).join("")}</tbody></table>`);
+  if ((r.fingerprinting || []).length) ex.push(`<h4>Fingerprinting</h4><table><tbody>${r.fingerprinting.map((h) => `<tr><td>${esc(h.technique)}</td><td style="word-break:break-all;font-size:12px">${esc(h.script)}</td><td>${h.thirdParty ? "third party" : "site's own script"}</td></tr>`).join("")}</tbody></table>`);
+  if ((r.sensitiveFields || []).length) ex.push(`<h4>Sensitive fields on this page</h4><p>${r.sensitiveFields.map((x) => `<span class="dk hot">${esc(x)}</span>`).join("")}</p>`);
+  $("#extra").innerHTML = ex.join("");
   const p = r.policy, rows = [];
   const owners = [...new Set(r.trackers.map((t) => t.owner))];
   if (!p.found) rows.push(["(no readable policy found)", "-", "&#10060; Missing"]);

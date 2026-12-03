@@ -1,13 +1,14 @@
 import type { RawScan, TrackerHit } from "../scanner/scan.js";
 import { analyzePolicy, type PolicyClaims } from "../policy/analyze.js";
 import lawsData from "../data/laws.json" with { type: "json" };
+import { analyzeFlows, findLeaks, type Flow, type IdSync, type Leak } from "../analysis/dataflow.js";
 
 export type LawId = "GDPR" | "CCPA" | "LGPD" | "CL21719";
 export type Severity = "critical" | "high" | "medium" | "low";
 
 export type Ghost = {
   id: string;
-  kind: "lurker" | "watcher" | "wanderer" | "phantom" | "liar" | "mimic" | "silence" | "gatekeeper";
+  kind: "lurker" | "watcher" | "wanderer" | "phantom" | "liar" | "mimic" | "silence" | "gatekeeper" | "possessor" | "whisperer" | "shapeshifter";
   ghostName: string;      // spooky name shown in UI
   title: string;          // plain-language title
   severity: Severity;
@@ -16,6 +17,7 @@ export type Ghost = {
   evidence: string[];     // urls, quotes
   laws: { law: LawId; ref: string }[];
   fix: string;
+  code?: string;          // optional snippet for site owners
 };
 
 export type Report = {
@@ -23,11 +25,16 @@ export type Report = {
   score: number;                 // 0..100, 100 = no ghosts
   grade: "A" | "B" | "C" | "D" | "F";
   headline: string;
-  counts: { trackers: number; beforeConsent: number; countries: string[]; companies: number; thirdPartyHosts: number; cookiesBeforeConsent: number };
+  counts: { personalDataTypes: number; trackers: number; beforeConsent: number; countries: string[]; companies: number; thirdPartyHosts: number; cookiesBeforeConsent: number };
   consent: RawScan["consent"];
   trackers: TrackerHit[];
   policy: PolicyClaims & { url?: string };
   ghosts: Ghost[];
+  flows: Flow[];
+  idSyncs: IdSync[];
+  fingerprinting: NonNullable<RawScan["fingerprinting"]>;
+  leakTest: { attempted: boolean; field?: string; leaks: Leak[] };
+  sensitiveFields: string[];
   laws: LawId[];
   errors: string[];
 };
@@ -151,6 +158,78 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
       fix: "Add the footer link and honour the Global Privacy Control browser signal." });
   }
 
+
+  // 8. Data flows: what each company actually receives
+  const siteHost = (() => { try { return new URL(raw.finalUrl || raw.url).hostname; } catch { return ""; } })();
+  const { flows, idSyncs } = analyzeFlows(raw.requests ?? [], { siteHost, title: raw.title });
+  const leaks = raw.leakTest?.attempted ? findLeaks(raw.requests ?? [], siteHost) : [];
+  const fp = raw.fingerprinting ?? [];
+  const sensitive = raw.sensitiveFields ?? [];
+
+  // 8a. Possessor: the e-mail typed into a form reaches a third party before submit
+  for (const l of leaks) {
+    ghosts.push({ id: `leak-${l.owner}-${l.how}`, kind: "possessor", ghostName: "The Possessor", severity: "critical", who: l.owner,
+      title: `${l.owner} grabs the e-mail you type, before you press Send`,
+      detail: `We typed a test address into the "${raw.leakTest?.field ?? "email"}" field and never submitted the form. ${l.owner} (${l.host}) received it as ${l.how}${l.phase === "before-consent" ? ", before any cookie consent" : ""}. A hash is not anonymous: ad platforms match it to real accounts.`,
+      evidence: [l.sample], laws: pick([ref("GDPR", "minimisation"), ref("GDPR", "sharing"), ref("CCPA", "sharing"), ref("LGPD", "sharing"), ref("CL21719", "sharing")]),
+      fix: `Turn off automatic form/"advanced matching" capture in ${l.owner}'s tag and send customer data only after an explicit, consented action.`,
+      code: l.owner === "Meta" ? "fbq('set', 'autoConfig', false, 'PIXEL_ID'); // before fbq('init', ...)\n// Events Manager > Settings > Automatic advanced matching: Off"
+        : l.owner.startsWith("TikTok") ? "// TikTok Events Manager > Settings > Automatic Advanced Matching: Off\nttq.instance('PIXEL_ID').identify() // call only after consent"
+        : "// Disable automatic form capture in the vendor dashboard and mask inputs: <input data-private ...>" });
+  }
+
+  // 8b. Plain e-mail / phone sent to a tracker without any typing (e.g. logged-in data layer)
+  for (const f of flows) {
+    const hit = f.examples.find((e) => e.kind === "email" || e.kind === "phone");
+    if (hit && !leaks.some((l) => l.owner === f.owner)) {
+      ghosts.push({ id: `pii-${f.owner}`, kind: "possessor", ghostName: "The Possessor", severity: "critical", who: f.owner,
+        title: `${f.owner} receives ${hit.kind === "email" ? "an e-mail address" : "a phone number"} in plain text`,
+        detail: `Parameter "${hit.param}" in requests to ${f.owner} carries contact data.`, evidence: [],
+        laws: pick([ref("GDPR", "minimisation"), ref("GDPR", "security"), ref("LGPD", "security"), ref("CL21719", "security"), ref("CCPA", "minimisation")]),
+        fix: "Never put contact data in tracking URLs. Remove it from the data layer or send it server-side, hashed, only with consent." });
+    }
+  }
+
+  // 8c. Whisperer: your ID is passed between ad companies (cookie syncing)
+  if (idSyncs.length) {
+    const pairs = idSyncs.slice(0, 6).map((s) => `${s.from} → ${s.to}`);
+    ghosts.push({ id: "id-sync", kind: "whisperer", ghostName: "The Whisperer", severity: idSyncs.length >= 3 ? "critical" : "high",
+      title: `Your tracking ID is passed between ${new Set(idSyncs.flatMap((s) => [s.from, s.to])).size} ad companies`,
+      detail: `Cookie-syncing calls link the ID one company gave you to another company's ID, so they can merge profiles: ${pairs.join(", ")}${idSyncs.length > 6 ? ` and ${idSyncs.length - 6} more` : ""}.`,
+      evidence: idSyncs.slice(0, 2).map((s) => s.sample),
+      laws: pick([ref("GDPR", "sharing"), ref("CCPA", "sharing"), ref("LGPD", "sharing"), ref("CL21719", "sharing")]),
+      fix: "List every ad partner in the consent banner and policy, block header-bidding user syncs until consent, and honour GPC/opt-out by disabling syncs.",
+      code: "pbjs.setConfig({ userSync: { syncEnabled: false } }); // Prebid.js until consent\n// or: consentManagement: { gdpr: { cmpApi: 'iab' } }" });
+  }
+
+  // 8d. Shapeshifter: browser fingerprinting
+  const fpThird = fp.filter((h) => h.thirdParty);
+  if (fp.length) {
+    const tech = Array.from(new Set(fp.map((h) => h.technique)));
+    const scripts = Array.from(new Set(fp.map((h) => { try { return new URL(h.script).hostname; } catch { return "inline script"; } }))).slice(0, 5);
+    ghosts.push({ id: "fingerprint", kind: "shapeshifter", ghostName: "The Shapeshifter", severity: fpThird.length ? "high" : "medium",
+      title: `Your browser is fingerprinted (${tech.join(", ")})`,
+      detail: `Scripts from ${scripts.join(", ")} read ${tech.map((t) => ({ canvas: "canvas pixels", webgl: "the graphics card model", audio: "audio processing quirks", fonts: "installed fonts" } as Record<string, string>)[t] ?? t).join(", ")}. A fingerprint follows you even after you delete cookies or say "Reject".`,
+      evidence: fp.slice(0, 2).map((h) => h.script),
+      laws: pick([ref("GDPR", "fingerprint"), ref("GDPR", "identifiers"), ref("CCPA", "identifiers"), ref("LGPD", "identifiers"), ref("CL21719", "identifiers")]),
+      fix: "Treat fingerprinting like cookies: load these scripts only after consent, or replace them with a vendor mode that does not fingerprint (fraud checks may rely on legitimate interest only for that narrow purpose)." });
+  }
+
+  // 8e. Watchers on pages with sensitive inputs
+  const recorders = raw.trackers.filter((t) => SENSITIVE_RECORDING.has(t.category));
+  if (recorders.length && sensitive.length) {
+    ghosts.push({ id: "recording-sensitive", kind: "watcher", ghostName: "The Watcher", severity: "critical",
+      title: `Session recording runs on a page with ${sensitive.join(", ")} fields`,
+      detail: `${Array.from(new Set(recorders.map((t) => t.owner))).join(", ")} record clicks, scrolls and typing on a page that asks for ${sensitive.join(", ")}. Unless masked, keystrokes in these fields are sent to the vendor.`,
+      evidence: [], laws: pick([ref("GDPR", "sensitive"), ref("GDPR", "security"), ref("CCPA", "sensitive"), ref("LGPD", "sensitive"), ref("CL21719", "sensitive")]),
+      fix: "Mask or exclude these inputs in the recorder and disable recording on checkout, login and forms with IDs or health data.",
+      code: '<input name="rut" data-hj-suppress data-clarity-mask="true">\n<!-- Hotjar: data-hj-suppress; Clarity: data-clarity-mask; FullStory: class="fs-mask" -->' });
+  }
+
+  // Code snippets for the most common fix
+  for (const g of ghosts) if ((g.kind === "lurker" || g.kind === "watcher") && !g.code && raw.consent.bannerFound)
+    g.code = "gtag('consent', 'default', {\n  ad_storage: 'denied', analytics_storage: 'denied',\n  ad_user_data: 'denied', ad_personalization: 'denied'\n}); // before any tag loads";
+
   const order: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
   ghosts.sort((a, b) => order[a.severity] - order[b.severity]);
   const penalty = ghosts.reduce((s, g) => s + W[g.severity], 0);
@@ -165,7 +244,9 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
   return {
     site: { url: raw.url, finalUrl: raw.finalUrl, title: raw.title, scannedAt: raw.scannedAt, serverCountry: raw.siteCountry },
     score, grade, headline,
-    counts: { trackers: raw.trackers.length, beforeConsent: pre.length, countries, companies, thirdPartyHosts: raw.thirdPartyHosts.length, cookiesBeforeConsent: raw.cookiesBeforeConsent.length },
-    consent: raw.consent, trackers: raw.trackers, policy: { ...policy, url: raw.policy.url }, ghosts, laws, errors: raw.errors,
+    counts: { personalDataTypes: new Set(flows.flatMap((f) => f.data)).size, trackers: raw.trackers.length, beforeConsent: pre.length, countries, companies, thirdPartyHosts: raw.thirdPartyHosts.length, cookiesBeforeConsent: raw.cookiesBeforeConsent.length },
+    consent: raw.consent, trackers: raw.trackers, policy: { ...policy, url: raw.policy.url }, ghosts,
+    flows, idSyncs, fingerprinting: fp, leakTest: { attempted: Boolean(raw.leakTest?.attempted), field: raw.leakTest?.field, leaks }, sensitiveFields: sensitive,
+    laws, errors: raw.errors,
   };
 }

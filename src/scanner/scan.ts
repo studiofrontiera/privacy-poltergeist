@@ -2,6 +2,10 @@ import type { Browser, BrowserContext, Page } from "playwright-core";
 import { promises as dns } from "node:dns";
 import geoip from "geoip-lite";
 import { matchTracker, isConsentManager, registrableDomain, type TrackerInfo } from "./domains.js";
+import { CANARY, type ReqRecord } from "../analysis/dataflow.js";
+
+export type FingerprintHit = { technique: string; script: string; thirdParty: boolean };
+export type LeakTestRun = { attempted: boolean; field?: string };
 
 export type Phase = "before-consent" | "after-consent";
 
@@ -26,6 +30,10 @@ export type RawScan = {
   policy: { url?: string; text?: string };
   doNotSellLink: boolean;
   preTickedBoxes: string[];
+  requests?: ReqRecord[];             // third-party requests (capped), used for data-flow analysis
+  fingerprinting?: FingerprintHit[];
+  leakTest?: LeakTestRun;
+  sensitiveFields?: string[];         // e.g. "password", "card", "national-id"
   screenshot?: string; // base64 jpeg of the landing page
   errors: string[];
 };
@@ -50,6 +58,33 @@ async function collect(page: Page, sink: Map<string, { info: TrackerInfo; hosts:
     sink.set(key, e);
   });
 }
+
+const MAX_REQ = 2000;
+function record(page: Page, list: ReqRecord[], firstParty: string, phase: () => "before-consent" | "after-consent") {
+  page.on("request", (req) => {
+    if (list.length >= MAX_REQ) return;
+    const url = req.url();
+    if (!url.startsWith("http")) return;
+    let host = "";
+    try { host = new URL(url).hostname; } catch { return; }
+    if (registrableDomain(host) === firstParty) return;
+    let body: string | undefined;
+    try { body = req.postData()?.slice(0, 4096) ?? undefined; } catch { body = undefined; }
+    list.push({ url: url.slice(0, 3000), host, body, phase: phase() });
+  });
+}
+
+// Runs in the page before any site script. Records fingerprinting APIs and which script called them.
+const FP_INIT = `(() => {
+  const hits = []; window.__ppfp = hits;
+  const caller = () => { const s = (new Error().stack || "").split("\\n").map(l => (l.match(/(https?:\\/\\/[^\\s)]+?):\\d+:\\d+/) || [])[1]).filter(Boolean); return s.find(u => !u.includes("__pp")) || location.href; };
+  const note = (t) => { if (hits.length < 200) hits.push({ t, s: caller() }); };
+  try { const o = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function () { if (this.width > 16 && this.height > 16) note("canvas"); return o.apply(this, arguments); }; } catch (e) {}
+  try { const o = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function () { note("canvas"); return o.apply(this, arguments); }; } catch (e) {}
+  try { for (const C of [WebGLRenderingContext, typeof WebGL2RenderingContext !== "undefined" ? WebGL2RenderingContext : null]) { if (!C) continue; const o = C.prototype.getParameter; C.prototype.getParameter = function (p) { if (p === 37445 || p === 37446) note("webgl"); return o.apply(this, arguments); }; } } catch (e) {}
+  try { const O = window.OfflineAudioContext; if (O) { window.OfflineAudioContext = function () { note("audio"); return new O(...arguments); }; window.OfflineAudioContext.prototype = O.prototype; } } catch (e) {}
+  try { let n = 0, t0 = 0; const o = CanvasRenderingContext2D.prototype.measureText; CanvasRenderingContext2D.prototype.measureText = function () { const now = Date.now(); if (now - t0 > 1000) { n = 0; t0 = now; } if (++n === 60) note("fonts"); return o.apply(this, arguments); }; } catch (e) {}
+})();`;
 
 async function settle(page: Page, ms = 4000) {
   try { await page.waitForLoadState("networkidle", { timeout: 12000 }); } catch { /* busy sites never idle */ }
@@ -94,8 +129,12 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   const ctx1: BrowserContext = await browser.newContext({ userAgent: ua, viewport: { width: 1280, height: 800 }, locale: "en-US", ignoreHTTPSErrors: Boolean(process.env.PP_IGNORE_TLS) });
   const before = new Map<string, any>();
   const thirdParty = new Set<string>();
+  await ctx1.addInitScript(FP_INIT);
   const page1 = await ctx1.newPage();
   await collect(page1, before, firstParty, thirdParty);
+  const requests: ReqRecord[] = [];
+  let phase: "before-consent" | "after-consent" = "before-consent";
+  record(page1, requests, firstParty, () => phase);
   let cmp: string | undefined;
   page1.on("request", (r) => { if (!cmp && isConsentManager(r.url())) cmp = new URL(r.url()).hostname; });
   try { await page1.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 }); } catch (e: any) { errors.push("load: " + e.message.split("\n")[0]); }
@@ -117,6 +156,35 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
     }).filter((t) => /(newsletter|marketing|offers|ofertas|promo|novedades|terceros|partners|third|consent|acepto|autorizo|publicidad)/i.test(t))
   ).catch(() => []);
 
+  // Sensitive fields on the landing page (matter when session recorders are present)
+  const sensitiveFields: string[] = await page1.evaluate(() => {
+    const out = new Set<string>();
+    for (const el of Array.from(document.querySelectorAll("input, textarea, select"))) {
+      const i = el as HTMLInputElement;
+      const k = [i.type, i.name, i.id, i.placeholder, i.autocomplete, i.getAttribute("aria-label")].join(" ").toLowerCase();
+      if (i.type === "password") out.add("password");
+      if (/cc-|card|tarjeta|cart[aã]o|cvv|cvc/.test(k)) out.add("payment card");
+      if (/\b(rut|run|cpf|dni|ssn|passport|pasaporte|cedula|c[ée]dula)\b/.test(k)) out.add("national ID");
+      if (/(health|salud|sa[uú]de|diagn|medic|isapre|fonasa|prevision)/.test(k)) out.add("health");
+      if (/(birth|nacimiento|nascimento|bday)/.test(k)) out.add("date of birth");
+    }
+    return Array.from(out);
+  }).catch(() => []);
+
+  // Canary leak test: type a fake e-mail into the first visible e-mail field, never submit.
+  const leakTest: LeakTestRun = { attempted: false };
+  try {
+    const field = page1.locator('input[type=email]:visible, input[name*=mail i]:visible, input[id*=mail i]:visible, input[placeholder*=mail i]:visible, input[placeholder*=correo i]:visible').first();
+    if (await field.count()) {
+      const label = await field.evaluate((el) => (el as HTMLInputElement).name || (el as HTMLInputElement).id || (el as HTMLInputElement).placeholder || "email").catch(() => "email");
+      await field.click({ timeout: 3000 });
+      await field.pressSequentially(CANARY, { delay: 15, timeout: 8000 });
+      await page1.keyboard.press("Tab");
+      await page1.waitForTimeout(3500);
+      leakTest.attempted = true; leakTest.field = String(label).slice(0, 40);
+    }
+  } catch (e: any) { errors.push("leak test: " + e.message.split("\n")[0]); }
+
   const { accept, reject, frames } = await findButtons(page1);
   const bannerFound = Boolean(accept) || Boolean(cmp);
 
@@ -126,6 +194,8 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   if (accept) {
     page1.removeAllListeners("request");
     await collect(page1, after, firstParty, thirdParty);
+    record(page1, requests, firstParty, () => phase);
+    phase = "after-consent";
     try {
       const fr = frames[accept.frameIdx];
       await fr.getByText(accept.text, { exact: true }).first().click({ timeout: 4000 });
@@ -134,12 +204,20 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
     } catch (e: any) { errors.push("accept click failed: " + e.message.split("\n")[0]); }
   }
 
+  const fpRaw: { t: string; s: string }[] = await page1.evaluate(() => (window as any).__ppfp || []).catch(() => []);
+  const fpSeen = new Set<string>();
+  const fingerprinting = fpRaw.map((h) => {
+    let host = ""; try { host = new URL(h.s).hostname; } catch { /* inline */ }
+    return { technique: h.t, script: h.s.slice(0, 200), thirdParty: Boolean(host) && registrableDomain(host) !== firstParty };
+  }).filter((h) => { const k = h.technique + "|" + h.script; if (fpSeen.has(k)) return false; fpSeen.add(k); return true; }).slice(0, 30);
+
   // ---- Privacy policy text ----
   let policyText: string | undefined;
   if (policyLink) {
     try {
       const p = await ctx1.newPage();
       await p.goto(policyLink.h, { waitUntil: "domcontentloaded", timeout: 25000 });
+      try { await p.waitForLoadState("networkidle", { timeout: 8000 }); } catch { /* keep going */ }
       await p.waitForTimeout(1500);
       policyText = (await p.evaluate(() => document.body?.innerText || "")).slice(0, 120000);
       await p.close();
@@ -165,6 +243,6 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
     cookiesBeforeConsent: cookies,
     thirdPartyHosts: Array.from(thirdParty).sort(),
     policy: { url: policyLink?.h, text: policyText },
-    doNotSellLink, preTickedBoxes, screenshot, errors,
+    doNotSellLink, preTickedBoxes, requests, fingerprinting, leakTest, sensitiveFields, screenshot, errors,
   };
 }

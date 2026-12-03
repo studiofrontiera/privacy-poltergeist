@@ -1,13 +1,112 @@
 {
-  "_note": "Simplified, non-exhaustive mapping of website-observable privacy duties. Not legal advice.",
-  "laws": {
-    "GDPR": {"name": "EU GDPR + ePrivacy", "region": "EU/EEA", "adequate": ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE","IS","LI","NO","AD","AR","CA","FO","GG","IL","IM","JP","JE","NZ","KR","CH","GB","UY","US*"],
-      "articles": {"preConsent": "ePrivacy Art. 5(3); GDPR Art. 6, 7", "transfer": "GDPR Chapter V (Art. 44-49)", "policy": "GDPR Art. 13", "rights": "GDPR Art. 15-22", "sensitive": "GDPR Art. 9"}},
-    "CCPA": {"name": "California CCPA/CPRA", "region": "California, US",
-      "articles": {"optOut": "Cal. Civ. Code 1798.120, 1798.135 (Do Not Sell or Share link)", "policy": "1798.130(a)(5)", "gpc": "CCPA Regs. 7025 (Global Privacy Control)"}},
-    "LGPD": {"name": "Brazil LGPD", "region": "Brazil",
-      "articles": {"preConsent": "Art. 7, 8", "transfer": "Art. 33", "policy": "Art. 9", "rights": "Art. 18"}},
-    "CL21719": {"name": "Chile Ley 21.719", "region": "Chile (in force 15 Oct 2027, Ley 21.855)",
-      "articles": {"preConsent": "Art. 12 (consent: free, informed, specific, unambiguous)", "transfer": "Art. 27-28 (international transfers)", "policy": "Art. 14 ter (information duties)", "rights": "Art. 4-11 (ARSOP rights)"}}
+ "_note": "Simplified, non-exhaustive mapping of website-observable privacy duties. Not legal advice.",
+ "laws": {
+  "GDPR": {
+   "name": "EU GDPR + ePrivacy",
+   "region": "EU/EEA",
+   "adequate": [
+    "AT",
+    "BE",
+    "BG",
+    "HR",
+    "CY",
+    "CZ",
+    "DK",
+    "EE",
+    "FI",
+    "FR",
+    "DE",
+    "GR",
+    "HU",
+    "IE",
+    "IT",
+    "LV",
+    "LT",
+    "LU",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SK",
+    "SI",
+    "ES",
+    "SE",
+    "IS",
+    "LI",
+    "NO",
+    "AD",
+    "AR",
+    "CA",
+    "FO",
+    "GG",
+    "IL",
+    "IM",
+    "JP",
+    "JE",
+    "NZ",
+    "KR",
+    "CH",
+    "GB",
+    "UY",
+    "US*"
+   ],
+   "articles": {
+    "preConsent": "ePrivacy Art. 5(3); GDPR Art. 6, 7",
+    "transfer": "GDPR Chapter V (Art. 44-49)",
+    "policy": "GDPR Art. 13",
+    "rights": "GDPR Art. 15-22",
+    "sensitive": "GDPR Art. 9",
+    "identifiers": "GDPR Art. 4(1) + Recital 30 (online identifiers are personal data); Art. 6",
+    "fingerprint": "ePrivacy Art. 5(3) (reading device information needs consent; EDPB Guidelines 2/2023)",
+    "sharing": "GDPR Art. 6(1)(a), 26 (joint controllers), 13(1)(e) (recipients)",
+    "minimisation": "GDPR Art. 5(1)(c) (data minimisation), Art. 25 (privacy by design)",
+    "security": "GDPR Art. 32 (security of processing)"
+   }
+  },
+  "CCPA": {
+   "name": "California CCPA/CPRA",
+   "region": "California, US",
+   "articles": {
+    "optOut": "Cal. Civ. Code 1798.120, 1798.135 (Do Not Sell or Share link)",
+    "policy": "1798.130(a)(5)",
+    "gpc": "CCPA Regs. 7025 (Global Privacy Control)",
+    "identifiers": "1798.140(v), (aj) (unique and probabilistic identifiers are personal information)",
+    "sharing": "1798.140(ah) (\"sharing\" for cross-context behavioural advertising), 1798.120",
+    "minimisation": "1798.100(c) (collection reasonably necessary and proportionate)",
+    "sensitive": "1798.121 (limit use of sensitive personal information)"
+   }
+  },
+  "LGPD": {
+   "name": "Brazil LGPD",
+   "region": "Brazil",
+   "articles": {
+    "preConsent": "Art. 7, 8",
+    "transfer": "Art. 33",
+    "policy": "Art. 9",
+    "rights": "Art. 18",
+    "identifiers": "Art. 5 I, 12 §2 (data used for profiling is personal data)",
+    "sharing": "Art. 7 §5 (consent needed to share with other controllers)",
+    "minimisation": "Art. 6 III (necessity)",
+    "security": "Art. 46 (security measures)",
+    "sensitive": "Art. 11 (sensitive data)"
+   }
+  },
+  "CL21719": {
+   "name": "Chile Ley 21.719",
+   "region": "Chile (in force 15 Oct 2027, Ley 21.855)",
+   "articles": {
+    "preConsent": "Art. 12 (consent: free, informed, specific, unambiguous)",
+    "transfer": "Art. 27-28 (international transfers)",
+    "policy": "Art. 14 ter (information duties)",
+    "rights": "Art. 4-11 (ARSOP rights)",
+    "identifiers": "Art. 2 (personal data includes identifiable data)",
+    "sharing": "Art. 12, 15 (consent and communication to third parties)",
+    "minimisation": "Art. 3 (principle of proportionality)",
+    "security": "Art. 14 quinquies (security measures)",
+    "sensitive": "Art. 16 (sensitive data)"
+   },
+   "note": "Article numbers refer to Ley 19.628 as amended by Ley 21.719; verify against the consolidated text before legal use."
   }
+ }
 }

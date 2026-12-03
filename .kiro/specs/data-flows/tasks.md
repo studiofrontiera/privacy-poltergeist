@@ -1,0 +1,11 @@
+# Tasks: Data flows
+- [x] 1. Capture third-party requests with bodies and phase in `scanSite` (R1)
+- [x] 2. Pure classifier `classifyRequest` + tests for GA, Meta, TikTok, Comscore URLs (R1)
+- [x] 3. ID-sync detection + test (R2)
+- [x] 4. Fingerprint init script and collection (R3)
+- [x] 5. Canary leak test with SHA-256/MD5/SHA-1/Base64 matching + tests (R4)
+- [x] 6. Sensitive-field detection for session recording (R5)
+- [x] 7. Law refs + fixes with code snippets in `laws.json` / `buildReport` (R6)
+- [x] 8. UI tab "What data leaves" and leak-test banner
+- [ ] 9. Detect hashed e-mail in POST JSON from server-side tagging endpoints (sGTM) (R1)
+- [ ] 10. Per-country map of flows in the UI

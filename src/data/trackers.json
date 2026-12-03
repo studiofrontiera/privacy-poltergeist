@@ -31,6 +31,7 @@
     "criteo.net": {"owner": "Criteo", "category": "advertising", "country": "FR"},
     "taboola.com": {"owner": "Taboola", "category": "advertising", "country": "IL"},
     "outbrain.com": {"owner": "Outbrain", "category": "advertising", "country": "US"},
+    "gumgum.com": {"owner": "GumGum", "category": "advertising", "country": "US"},
     "adnxs.com": {"owner": "Xandr (Microsoft)", "category": "advertising", "country": "US"},
     "rubiconproject.com": {"owner": "Magnite", "category": "advertising", "country": "US"},
     "pubmatic.com": {"owner": "PubMatic", "category": "advertising", "country": "US"},

@@ -15,9 +15,15 @@ form{background:#fff;padding:16px;border-radius:10px;margin-top:24px}input[type=
 <header><h1>Hollow Pines Candle Co.</h1><p>Hand-poured candles for long dark nights</p></header>
 <main><div class="grid">
 <div class="card"><h3>Midnight Cedar</h3><p>$24</p></div><div class="card"><h3>Graveyard Fog</h3><p>$22</p></div><div class="card"><h3>Pumpkin Ember</h3><p>$19</p></div></div>
-<form onsubmit="return false"><h3>Join our newsletter</h3><input type="email" placeholder="you@example.com">
+<form onsubmit="return false"><h3>Join our newsletter</h3><input type="email" id="email" placeholder="you@example.com">
+<input type="text" name="rut" placeholder="RUT (for invoices)" style="padding:8px;width:180px">
 <label><input type="checkbox" checked> Yes, send me offers and share my data with partners</label> <button>Subscribe</button></form></main>
 <footer><a href="privacy.html">Privacy Policy</a> · © Hollow Pines (fictional demo)</footer>
 <div id="banner">We use cookies to improve your experience. <button onclick="accept()">Accept all</button></div>
-<script>function accept(){document.getElementById('banner').remove();var s=document.createElement('script');s.src='https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DEMO';document.head.appendChild(s);var i=new Image();i.src='https://bat.bing.com/action/0?ti=000000&Ver=2';}</script>
+<script src="fp.js"></script>
+<script>
+// Mistake: "automatic advanced matching" style capture. The e-mail is hashed and sent to the ad pixel on blur, before submit.
+document.getElementById('email').addEventListener('blur',async function(){var v=this.value.trim().toLowerCase();if(!v)return;var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));var h=[...new Uint8Array(b)].map(function(x){return x.toString(16).padStart(2,'0')}).join('');new Image().src='https://www.facebook.com/tr?id=000000000000000&ev=Lead&ud[em]='+h;});
+</script>
+<script>function accept(){new Image().src='https://ib.adnxs.com/getuid?'+location.origin+'/haunted-shop/sync?uid=$UID';new Image().src='https://b1sync.outbrain.com/usersync/gumgum/?puid=demo&cb='+encodeURIComponent('https://usersync.gumgum.com/usersync?i=__UID__');document.getElementById('banner').remove();var s=document.createElement('script');s.src='https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DEMO';document.head.appendChild(s);var i=new Image();i.src='https://bat.bing.com/action/0?ti=000000&Ver=2';}</script>
 </body></html>

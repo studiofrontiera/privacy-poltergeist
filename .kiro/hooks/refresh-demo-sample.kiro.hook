@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Refresh demo sample report",
+  "description": "Manual hook: re-scan the haunted demo shop and update public/samples/haunted-shop.json.",
+  "version": "1",
+  "when": { "type": "userTriggered" },
+  "then": { "type": "askAgent", "prompt": "Serve ./public on port 8765 (`npx http-server public -p 8765` or python3 -m http.server), run `npm run scan -- http://localhost:8765/haunted-shop/ public/samples/haunted-shop.json`, then stop the server and show the ghost list." }
+}

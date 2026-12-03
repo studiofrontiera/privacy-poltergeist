@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Validate tracker data",
+  "description": "When trackers.json changes, validate structure and keep categories consistent.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/data/trackers.json"] },
+  "then": { "type": "askAgent", "prompt": "Validate src/data/trackers.json: every entry has owner, category (one of advertising, analytics, session-recording, social, marketing, tag-manager, support-chat, monitoring, ab-testing), and a 2-letter country. Report duplicates and run `npm test`." }
+}

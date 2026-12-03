@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Every ghost rule has a test and a law reference",
+  "description": "When report rules change, make sure each ghost kind has a unit test and every law key it cites exists in laws.json.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/report/build.ts"] },
+  "then": { "type": "askAgent", "prompt": "Check src/report/build.ts: list every ghost `id`/`kind`. For any without a test in test/report.test.ts, write one. For every ref(law, key) call, verify the key exists in src/data/laws.json; add it with an article citation if missing. Follow .kiro/steering/privacy-laws.md." }
+}

@@ -1,0 +1,555 @@
+{
+  "site": {
+    "url": "http://localhost:8765/haunted-shop/",
+    "finalUrl": "http://localhost:8765/haunted-shop/",
+    "title": "Hollow Pines Candle Co. (demo shop)",
+    "scannedAt": "2026-12-03T13:43:07.098Z"
+  },
+  "score": 0,
+  "grade": "F",
+  "headline": "5 companies haunt this site, 3 before you said yes.",
+  "counts": {
+    "trackers": 5,
+    "beforeConsent": 3,
+    "countries": [
+      "US",
+      "MT",
+      "CN"
+    ],
+    "companies": 5,
+    "thirdPartyHosts": 5,
+    "cookiesBeforeConsent": 0
+  },
+  "consent": {
+    "bannerFound": true,
+    "acceptClicked": true,
+    "acceptText": "Accept all",
+    "hasRejectButton": false
+  },
+  "trackers": [
+    {
+      "owner": "Google",
+      "category": "tag-manager",
+      "country": "US",
+      "domain": "googletagmanager.com",
+      "phase": "before-consent",
+      "hosts": [
+        "www.googletagmanager.com"
+      ],
+      "requests": 1,
+      "sampleUrl": "https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"
+    },
+    {
+      "owner": "Meta",
+      "category": "advertising",
+      "country": "US",
+      "domain": "facebook.net",
+      "phase": "before-consent",
+      "hosts": [
+        "connect.facebook.net"
+      ],
+      "requests": 1,
+      "sampleUrl": "https://connect.facebook.net/en_US/fbevents.js"
+    },
+    {
+      "owner": "Hotjar",
+      "category": "session-recording",
+      "country": "MT",
+      "domain": "hotjar.com",
+      "phase": "before-consent",
+      "hosts": [
+        "static.hotjar.com"
+      ],
+      "requests": 1,
+      "sampleUrl": "https://static.hotjar.com/c/hotjar-0.js?sv=6"
+    },
+    {
+      "owner": "TikTok (ByteDance)",
+      "category": "advertising",
+      "country": "CN",
+      "domain": "analytics.tiktok.com",
+      "phase": "after-consent",
+      "hosts": [
+        "analytics.tiktok.com"
+      ],
+      "requests": 1,
+      "sampleUrl": "https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DEMO"
+    },
+    {
+      "owner": "Microsoft",
+      "category": "advertising",
+      "country": "US",
+      "domain": "bat.bing.com",
+      "phase": "after-consent",
+      "hosts": [
+        "bat.bing.com"
+      ],
+      "requests": 1,
+      "sampleUrl": "https://bat.bing.com/action/0?ti=000000&Ver=2"
+    }
+  ],
+  "policy": {
+    "found": true,
+    "words": 234,
+    "language": "en",
+    "mentionedOwners": [
+      "Google"
+    ],
+    "mentionsInternationalTransfer": false,
+    "mentionsCookies": true,
+    "claimsNoSale": true,
+    "claimsNoSharing": true,
+    "claimsEssentialOnly": true,
+    "claimsLocalStorageOnly": "stored only within the Eu",
+    "rights": {
+      "access": false,
+      "rectification": false,
+      "erasure": false,
+      "portability": false,
+      "objection": false,
+      "complaint": false
+    },
+    "hasContact": false,
+    "mentionsRetention": false,
+    "evidence": {
+      "noSale": "Sharing We do not sell your personal data.",
+      "noShare": "We do not share your personal data with third parties except our payment processor and shipping carrier, who need it to deliver your order.",
+      "essentialOnly": "Cookies We only use strictly necessary cookies that are required for the shopping cart and checkout to work.",
+      "localOnly": "Storage Your data is stored only within the European Union on secure servers."
+    },
+    "url": "http://localhost:8765/haunted-shop/privacy.html"
+  },
+  "ghosts": [
+    {
+      "id": "pre-facebook.net",
+      "kind": "lurker",
+      "ghostName": "The Lurker",
+      "title": "Meta tracks you before you click \"Accept\"",
+      "severity": "critical",
+      "who": "Meta",
+      "detail": "1 request(s) to connect.facebook.net (advertising) fired on first page load, while the consent banner was still unanswered.",
+      "evidence": [
+        "https://connect.facebook.net/en_US/fbevents.js"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "ePrivacy Art. 5(3); GDPR Art. 6, 7"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 7, 8"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 12 (consent: free, informed, specific, unambiguous)"
+        }
+      ],
+      "fix": "Block the Meta tag until consent: load it through your consent manager (category \"advertising\") or Google Consent Mode v2 with default \"denied\"."
+    },
+    {
+      "id": "pre-hotjar.com",
+      "kind": "watcher",
+      "ghostName": "The Watcher",
+      "title": "Hotjar records your session before you consent",
+      "severity": "critical",
+      "who": "Hotjar",
+      "detail": "1 request(s) to static.hotjar.com (session-recording) fired on first page load, while the consent banner was still unanswered.",
+      "evidence": [
+        "https://static.hotjar.com/c/hotjar-0.js?sv=6"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "ePrivacy Art. 5(3); GDPR Art. 6, 7"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 7, 8"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 12 (consent: free, informed, specific, unambiguous)"
+        }
+      ],
+      "fix": "Block the Hotjar tag until consent: load it through your consent manager (category \"session-recording\") or Google Consent Mode v2 with default \"denied\"."
+    },
+    {
+      "id": "liar-sale",
+      "kind": "liar",
+      "ghostName": "The Liar",
+      "title": "Policy says \"we don't sell your data\", yet ad networks receive it",
+      "severity": "critical",
+      "detail": "Advertising trackers present: Meta, TikTok (ByteDance), Microsoft. Under CCPA, sharing for cross-context behavioural advertising counts as \"sharing\" and needs an opt-out.",
+      "evidence": [
+        "Sharing We do not sell your personal data."
+      ],
+      "laws": [
+        {
+          "law": "CCPA",
+          "ref": "Cal. Civ. Code 1798.120, 1798.135 (Do Not Sell or Share link)"
+        },
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        }
+      ],
+      "fix": "Either remove ad pixels or rewrite the promise and add a \"Do Not Sell or Share My Personal Information\" link that honours Global Privacy Control."
+    },
+    {
+      "id": "liar-share",
+      "kind": "liar",
+      "ghostName": "The Liar",
+      "title": "Policy says \"we don't share with third parties\", but third parties get your data",
+      "severity": "critical",
+      "detail": "5 third-party compan(ies) receive data from your visit.",
+      "evidence": [
+        "We do not share your personal data with third parties except our payment processor and shipping carrier, who need it to deliver your order."
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 9"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 14 ter (information duties)"
+        }
+      ],
+      "fix": "Make the policy match reality: name each recipient and purpose."
+    },
+    {
+      "id": "liar-essential",
+      "kind": "liar",
+      "ghostName": "The Liar",
+      "title": "Policy claims \"only essential cookies\"; we found tracking cookies",
+      "severity": "critical",
+      "detail": "Non-essential categories seen: tag-manager, advertising, session-recording.",
+      "evidence": [
+        "Cookies We only use strictly necessary cookies that are required for the shopping cart and checkout to work."
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "ePrivacy Art. 5(3); GDPR Art. 6, 7"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 7, 8"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 12 (consent: free, informed, specific, unambiguous)"
+        }
+      ],
+      "fix": "Remove non-essential scripts or update the cookie policy and gate them behind consent."
+    },
+    {
+      "id": "liar-local",
+      "kind": "liar",
+      "ghostName": "The Liar",
+      "title": "Policy says data stays local (\"stored only within the Eu\"), but it leaves the country",
+      "severity": "critical",
+      "detail": "Recipients abroad: Google (US), Meta (US), TikTok (ByteDance) (CN), Microsoft (US).",
+      "evidence": [
+        "Storage Your data is stored only within the European Union on secure servers."
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Chapter V (Art. 44-49)"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 33"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 27-28 (international transfers)"
+        }
+      ],
+      "fix": "Correct the storage statement and document the transfers."
+    },
+    {
+      "id": "phantom-facebook.net",
+      "kind": "phantom",
+      "ghostName": "The Phantom Recipient",
+      "title": "Your data goes to Meta, but the policy never mentions them",
+      "severity": "high",
+      "who": "Meta",
+      "detail": "Meta (advertising) receives requests from this site; the privacy policy does not name it.",
+      "evidence": [
+        "https://connect.facebook.net/en_US/fbevents.js",
+        "http://localhost:8765/haunted-shop/privacy.html"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 9"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 14 ter (information duties)"
+        },
+        {
+          "law": "CCPA",
+          "ref": "1798.130(a)(5)"
+        }
+      ],
+      "fix": "List Meta in the policy with purpose (\"advertising\"), data shared and its country (US)."
+    },
+    {
+      "id": "phantom-hotjar.com",
+      "kind": "phantom",
+      "ghostName": "The Phantom Recipient",
+      "title": "Your data goes to Hotjar, but the policy never mentions them",
+      "severity": "high",
+      "who": "Hotjar",
+      "detail": "Hotjar (session-recording) receives requests from this site; the privacy policy does not name it.",
+      "evidence": [
+        "https://static.hotjar.com/c/hotjar-0.js?sv=6",
+        "http://localhost:8765/haunted-shop/privacy.html"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 9"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 14 ter (information duties)"
+        },
+        {
+          "law": "CCPA",
+          "ref": "1798.130(a)(5)"
+        }
+      ],
+      "fix": "List Hotjar in the policy with purpose (\"session-recording\"), data shared and its country (MT)."
+    },
+    {
+      "id": "phantom-analytics.tiktok.com",
+      "kind": "phantom",
+      "ghostName": "The Phantom Recipient",
+      "title": "Your data goes to TikTok (ByteDance), but the policy never mentions them",
+      "severity": "high",
+      "who": "TikTok (ByteDance)",
+      "detail": "TikTok (ByteDance) (advertising) receives requests from this site; the privacy policy does not name it.",
+      "evidence": [
+        "https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DEMO",
+        "http://localhost:8765/haunted-shop/privacy.html"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 9"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 14 ter (information duties)"
+        },
+        {
+          "law": "CCPA",
+          "ref": "1798.130(a)(5)"
+        }
+      ],
+      "fix": "List TikTok (ByteDance) in the policy with purpose (\"advertising\"), data shared and its country (CN)."
+    },
+    {
+      "id": "phantom-bat.bing.com",
+      "kind": "phantom",
+      "ghostName": "The Phantom Recipient",
+      "title": "Your data goes to Microsoft, but the policy never mentions them",
+      "severity": "high",
+      "who": "Microsoft",
+      "detail": "Microsoft (advertising) receives requests from this site; the privacy policy does not name it.",
+      "evidence": [
+        "https://bat.bing.com/action/0?ti=000000&Ver=2",
+        "http://localhost:8765/haunted-shop/privacy.html"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 9"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 14 ter (information duties)"
+        },
+        {
+          "law": "CCPA",
+          "ref": "1798.130(a)(5)"
+        }
+      ],
+      "fix": "List Microsoft in the policy with purpose (\"advertising\"), data shared and its country (US)."
+    },
+    {
+      "id": "transfer",
+      "kind": "wanderer",
+      "ghostName": "The Wanderer",
+      "title": "Data travels to US, CN with no international-transfer notice",
+      "severity": "high",
+      "detail": "Recipients outside the visitor's region: Google (US), Meta (US), TikTok (ByteDance) (CN), Microsoft (US). The policy has no international-transfer section.",
+      "evidence": [],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Chapter V (Art. 44-49)"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 33"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 27-28 (international transfers)"
+        }
+      ],
+      "fix": "Add a transfer section: which countries, which safeguards (adequacy decision, standard contractual clauses, EU-US Data Privacy Framework), and how to get a copy."
+    },
+    {
+      "id": "mimic-Yes, send me offers ",
+      "kind": "mimic",
+      "ghostName": "The Mimic",
+      "title": "A consent box is ticked for you",
+      "severity": "high",
+      "detail": "Pre-checked: \"Yes, send me offers and share my data with partners\". Silence or a pre-ticked box is not consent.",
+      "evidence": [],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "ePrivacy Art. 5(3); GDPR Art. 6, 7"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 7, 8"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 12 (consent: free, informed, specific, unambiguous)"
+        }
+      ],
+      "fix": "Leave every marketing/consent checkbox unticked by default."
+    },
+    {
+      "id": "no-reject",
+      "kind": "gatekeeper",
+      "ghostName": "The One-Way Door",
+      "title": "Banner has \"Accept\" but no visible \"Reject\"",
+      "severity": "medium",
+      "detail": "First layer shows \"Accept all\" without an equally visible refusal option.",
+      "evidence": [],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "ePrivacy Art. 5(3); GDPR Art. 6, 7"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 7, 8"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 12 (consent: free, informed, specific, unambiguous)"
+        }
+      ],
+      "fix": "Put \"Reject all\" on the first layer with the same size and colour as \"Accept all\"."
+    },
+    {
+      "id": "rights",
+      "kind": "silence",
+      "ghostName": "The Silence",
+      "title": "Policy doesn't explain your rights: access, rectification, erasure, portability, objection, complaint",
+      "severity": "medium",
+      "detail": "People must be told how to access, correct, delete, port and object to their data, and where to complain.",
+      "evidence": [
+        "http://localhost:8765/haunted-shop/privacy.html"
+      ],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 15-22"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 18"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 4-11 (ARSOP rights)"
+        }
+      ],
+      "fix": "Add a rights section with a contact email and the authority to complain to."
+    },
+    {
+      "id": "contact",
+      "kind": "silence",
+      "ghostName": "The Silence",
+      "title": "No privacy contact (email or DPO)",
+      "severity": "medium",
+      "detail": "The policy gives no way to reach whoever is responsible for the data.",
+      "evidence": [],
+      "laws": [
+        {
+          "law": "GDPR",
+          "ref": "GDPR Art. 13"
+        },
+        {
+          "law": "CL21719",
+          "ref": "Art. 14 ter (information duties)"
+        },
+        {
+          "law": "LGPD",
+          "ref": "Art. 9"
+        }
+      ],
+      "fix": "Publish a privacy contact email and, where required, a DPO."
+    },
+    {
+      "id": "ccpa-link",
+      "kind": "silence",
+      "ghostName": "The Silence",
+      "title": "Ad tracking but no \"Do Not Sell or Share\" link",
+      "severity": "medium",
+      "detail": "Californian visitors must be able to opt out of sale/sharing for ads.",
+      "evidence": [],
+      "laws": [
+        {
+          "law": "CCPA",
+          "ref": "Cal. Civ. Code 1798.120, 1798.135 (Do Not Sell or Share link)"
+        },
+        {
+          "law": "CCPA",
+          "ref": "CCPA Regs. 7025 (Global Privacy Control)"
+        }
+      ],
+      "fix": "Add the footer link and honour the Global Privacy Control browser signal."
+    }
+  ],
+  "laws": [
+    "GDPR",
+    "CCPA",
+    "LGPD",
+    "CL21719"
+  ],
+  "errors": []
+}

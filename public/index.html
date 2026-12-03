@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Poltergeist</title>
+<meta name="description" content="See which companies secretly collect your data on any website, and whether the privacy policy tells the truth.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a12;--panel:#15131f;--panel2:#1d1a2b;--ink:#ece8ff;--muted:#9a93b8;--glow:#a6ff7a;--crit:#ff4d6d;--high:#ff9f43;--med:#ffd166;--low:#7ad7ff;--line:#2b2740}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+body{background:radial-gradient(1200px 600px at 50% -200px,#2a1f4a 0%,transparent 60%),var(--bg);min-height:100vh}
+a{color:var(--glow)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding:56px 0 24px;text-align:center;position:relative}
+h1{font-family:Creepster,cursive;font-weight:400;font-size:clamp(44px,8vw,84px);margin:0;letter-spacing:2px;color:var(--glow);text-shadow:0 0 24px #a6ff7a55}
+.tag{color:var(--muted);font-size:18px;max-width:640px;margin:10px auto 28px}
+form{display:flex;gap:8px;max-width:640px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+input[type=text]{flex:1;min-width:240px;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:17px;outline:none}
+input[type=text]:focus{border-color:var(--glow);box-shadow:0 0 0 3px #a6ff7a22}
+button{cursor:pointer;border:0;border-radius:14px;padding:16px 22px;font-weight:800;font-size:16px;background:var(--glow);color:#10140c}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.laws{display:flex;gap:8px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+.chip.on{border-color:var(--glow);color:var(--glow)}
+.hint{color:var(--muted);font-size:14px;margin-top:10px}
+#status{text-align:center;margin:28px 0;color:var(--muted);min-height:24px}
+.spinner{display:inline-block;animation:float 1.6s ease-in-out infinite;font-size:34px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#result{display:none;padding-bottom:80px}
+.summary{display:grid;grid-template-columns:220px 1fr;gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;align-items:center}
+@media(max-width:700px){.summary{grid-template-columns:1fr;text-align:center}}
+.meter{width:200px;height:200px;margin:0 auto;position:relative}
+.meter svg{transform:rotate(-90deg)}
+.meter .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.meter .grade{font-family:Creepster;font-size:64px;line-height:1}
+.meter small{color:var(--muted)}
+.headline{font-size:clamp(22px,3vw,30px);font-weight:800;margin:0 0 8px}
+.site{color:var(--muted);word-break:break-all;margin-bottom:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--panel2);border-radius:12px;padding:10px 14px;min-width:120px}
+.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;margin:26px 0 14px;flex-wrap:wrap}
+.tab{padding:10px 16px;border-radius:999px;border:1px solid var(--line);cursor:pointer;color:var(--muted)}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.house{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.g{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--sev);border-radius:16px;padding:16px 16px 14px;position:relative;overflow:hidden}
+.g .top{display:flex;gap:12px;align-items:flex-start}
+.g svg.ghost{flex:none;width:44px;height:52px;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 8px var(--sev))}
+.g .name{font-family:Creepster;font-size:20px;color:var(--sev);letter-spacing:1px}
+.g h3{margin:2px 0 6px;font-size:16px;line-height:1.3}
+.g p{margin:6px 0;color:#cfc9ea;font-size:14px;line-height:1.45}
+.g .sev{position:absolute;top:12px;right:12px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--sev)}
+.g .owner{display:none}
+.owner-mode .g .owner{display:block}
+.g .law{display:inline-block;font-size:12px;background:var(--panel2);border-radius:6px;padding:3px 7px;margin:3px 4px 0 0;color:var(--muted)}
+.g .fix{font-size:14px;line-height:1.45;border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}
+.g .fix b{color:var(--glow)}
+.g blockquote{margin:8px 0 0;padding:8px 10px;background:var(--panel2);border-radius:8px;font-size:13px;color:#e6e0ff;font-style:italic}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;background:var(--panel2)}
+.pill{font-size:12px;padding:3px 8px;border-radius:999px}
+.pill.pre{background:#ff4d6d22;color:var(--crit)}.pill.post{background:#7ad7ff22;color:var(--low)}
+.section{display:none}.section.on{display:block}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+footer{color:var(--muted);text-align:center;font-size:13px;padding:30px 16px 50px;border-top:1px solid var(--line)}
+.err{color:var(--crit)}
+.sev-critical{--sev:var(--crit)}.sev-high{--sev:var(--high)}.sev-medium{--sev:var(--med)}.sev-low{--sev:var(--low)}
+.clean{font-size:18px;text-align:center;padding:40px;background:var(--panel);border-radius:16px}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Privacy Poltergeist</h1>
+  <p class="tag">Paste any website. We visit it like a first-time guest and reveal the <b>ghosts</b>: companies collecting your data before you click "Accept", data flying abroad, and privacy policies that don't tell the truth.</p>
+  <form id="f">
+    <input type="text" id="url" placeholder="e.g. yourshop.com" autocomplete="off" required>
+    <button type="submit">Summon the ghosts</button>
+  </form>
+  <div class="laws" id="laws">
+    <span class="chip on" data-law="GDPR">EU GDPR</span><span class="chip on" data-law="CCPA">California CCPA</span><span class="chip on" data-law="LGPD">Brazil LGPD</span><span class="chip on" data-law="CL21719">Chile 21.719</span>
+  </div>
+  <div class="hint">No site handy? <a href="#" id="demo">Open the haunted demo shop report</a></div>
+</header>
+
+<main class="wrap">
+  <div id="status"></div>
+  <section id="result">
+    <div class="summary">
+      <div class="meter"><svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" stroke="#2b2740" stroke-width="16" fill="none"/><circle id="arc" cx="100" cy="100" r="86" stroke="var(--glow)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="540" stroke-dashoffset="540"/></svg>
+        <div class="val"><div class="grade" id="grade">A</div><small><span id="score">100</span>/100 privacy</small></div></div>
+      <div>
+        <p class="headline" id="headline"></p>
+        <div class="site" id="site"></div>
+        <div class="stats" id="stats"></div>
+        <div class="actions"><button class="ghost" id="share">Copy share link</button><button class="ghost" id="dl">Download JSON</button></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab on" data-tab="house">Haunted house</div>
+      <div class="tab" data-tab="trackers">Who's watching</div>
+      <div class="tab" data-tab="policy">Policy vs reality</div>
+      <label class="tab" style="margin-left:auto"><input type="checkbox" id="ownerMode"> I own this site: show laws & fixes</label>
+    </div>
+    <div class="section on" id="sec-house"><div class="house" id="house"></div></div>
+    <div class="section" id="sec-trackers"><table><thead><tr><th>Company</th><th>Purpose</th><th>When</th><th>HQ</th><th>Server</th><th>Hosts</th></tr></thead><tbody id="tt"></tbody></table></div>
+    <div class="section" id="sec-policy"><table><thead><tr><th>The policy says</th><th>What we saw</th><th>Verdict</th></tr></thead><tbody id="pt"></tbody></table></div>
+  </section>
+</main>
+<footer>Privacy Poltergeist is an automated check, not legal advice. Built with Kiro for Kiroween 2026. Open source (MIT).</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const flag = (cc) => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 127397 + c.charCodeAt(0))) + " " + cc : (cc || "?");
+const GHOST = '<svg class="ghost" viewBox="0 0 44 52"><path d="M22 2C11 2 4 10 4 21v29l6-5 6 5 6-5 6 5 6-5 6 5V21C40 10 33 2 22 2z" fill="var(--sev)" opacity=".92"/><circle cx="15" cy="20" r="3.5" fill="#0b0a12"/><circle cx="29" cy="20" r="3.5" fill="#0b0a12"/><ellipse cx="22" cy="31" rx="4" ry="5" fill="#0b0a12"/></svg>';
+let current = null;
+
+document.querySelectorAll(".chip").forEach((c) => c.onclick = () => c.classList.toggle("on"));
+const laws = () => [...document.querySelectorAll(".chip.on")].map((c) => c.dataset.law);
+document.querySelectorAll(".tab[data-tab]").forEach((t) => t.onclick = () => {
+  document.querySelectorAll(".tab[data-tab]").forEach((x) => x.classList.toggle("on", x === t));
+  document.querySelectorAll(".section").forEach((s) => s.classList.toggle("on", s.id === "sec-" + t.dataset.tab));
+});
+$("#ownerMode").onchange = (e) => document.body.classList.toggle("owner-mode", e.target.checked);
+
+$("#f").onsubmit = (e) => { e.preventDefault(); scan($("#url").value.trim()); };
+$("#demo").onclick = async (e) => { e.preventDefault(); const r = await fetch("/samples/haunted-shop.json"); render(await r.json()); };
+$("#share").onclick = () => { const u = location.origin + "/?url=" + encodeURIComponent(current.site.url); navigator.clipboard?.writeText(u); $("#share").textContent = "Link copied"; };
+$("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], { type: "application/json" })); a.download = "privacy-poltergeist-report.json"; a.click(); };
+
+const LINES = ["Opening the front door...", "Listening for footsteps before you say yes...", "Clicking \"Accept\" to see who else walks in...", "Reading the privacy policy by candlelight...", "Comparing promises with reality..."];
+async function scan(url) {
+  if (!url) return;
+  $("#result").style.display = "none";
+  let i = 0; const tick = () => $("#status").innerHTML = '<div class="spinner">&#128123;</div><div>' + LINES[i++ % LINES.length] + "</div>";
+  tick(); const timer = setInterval(tick, 5000);
+  try {
+    const r = await fetch("/api/scan?url=" + encodeURIComponent(url) + "&laws=" + laws().join(","));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Scan failed");
+    history.replaceState(null, "", "/?url=" + encodeURIComponent(url));
+    render(j);
+  } catch (e) { $("#status").innerHTML = '<span class="err">' + esc(e.message) + "</span>"; }
+  finally { clearInterval(timer); }
+}
+
+function render(r) {
+  current = r; $("#status").innerHTML = ""; $("#result").style.display = "block";
+  $("#grade").textContent = r.grade; $("#score").textContent = r.score;
+  const col = r.score >= 75 ? "var(--glow)" : r.score >= 45 ? "var(--med)" : "var(--crit)";
+  $("#arc").style.stroke = col; $("#grade").style.color = col;
+  requestAnimationFrame(() => { $("#arc").style.transition = "stroke-dashoffset 1.2s"; $("#arc").style.strokeDashoffset = 540 - 540 * r.score / 100; });
+  $("#headline").textContent = r.headline;
+  $("#site").innerHTML = esc(r.site.title || "") + " &middot; " + esc(r.site.finalUrl) + " &middot; scanned " + new Date(r.site.scannedAt).toLocaleString();
+  const c = r.counts;
+  $("#stats").innerHTML = [[r.ghosts.length, "ghosts found"], [c.companies, "companies receiving data"], [c.beforeConsent, "before consent"], [c.countries.length, "countries: " + c.countries.join(", ")]]
+    .map(([n, l]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
+  $("#house").innerHTML = r.ghosts.length ? r.ghosts.map((g) => `
+    <article class="g sev-${g.severity}">
+      <span class="sev">${esc(g.severity)}</span>
+      <div class="top">${GHOST}<div><div class="name">${esc(g.ghostName)}</div><h3>${esc(g.title)}</h3></div></div>
+      <p>${esc(g.detail)}</p>
+      ${g.evidence.filter((x) => x && !x.startsWith("http")).map((q) => `<blockquote>"${esc(q)}"</blockquote>`).join("")}
+      <div class="owner">${g.laws.map((l) => `<span class="law">${esc(l.law)}: ${esc(l.ref)}</span>`).join("")}
+        <div class="fix"><b>Fix:</b> ${esc(g.fix)}</div></div>
+    </article>`).join("") : '<div class="clean">&#127773; No ghosts. This house is clean.</div>';
+  $("#tt").innerHTML = r.trackers.map((t) => `<tr><td><b>${esc(t.owner)}</b></td><td>${esc(t.category)}</td><td><span class="pill ${t.phase === "before-consent" ? "pre" : "post"}">${t.phase === "before-consent" ? "before consent" : "after Accept"}</span></td><td>${flag(t.country)}</td><td>${flag(t.serverCountry)}</td><td style="word-break:break-all">${esc(t.hosts.join(", "))}</td></tr>`).join("") || '<tr><td colspan="6">No known trackers.</td></tr>';
+  const p = r.policy, rows = [];
+  const owners = [...new Set(r.trackers.map((t) => t.owner))];
+  if (!p.found) rows.push(["(no readable policy found)", "-", "&#10060; Missing"]);
+  else {
+    if (p.claimsNoSale) rows.push([`"${p.evidence.noSale}"`, r.trackers.some((t) => t.category === "advertising") ? "Advertising networks receive visitor data" : "No ad networks seen", r.trackers.some((t) => t.category === "advertising") ? "&#128123; Contradiction" : "&#9989; Consistent"]);
+    if (p.claimsNoSharing) rows.push([`"${p.evidence.noShare}"`, owners.length + " third-party companies receive data", owners.length ? "&#128123; Contradiction" : "&#9989; Consistent"]);
+    if (p.claimsEssentialOnly) rows.push([`"${p.evidence.essentialOnly}"`, "Categories seen: " + [...new Set(r.trackers.map((t) => t.category))].join(", "), r.trackers.length ? "&#128123; Contradiction" : "&#9989; Consistent"]);
+    if (p.claimsLocalStorageOnly) rows.push([`"${p.evidence.localOnly}"`, "Recipients in: " + r.counts.countries.join(", "), "&#128123; Check transfers"]);
+    rows.push(["Names these companies: " + (p.mentionedOwners.join(", ") || "none"), "Observed: " + (owners.join(", ") || "none"), owners.every((o) => p.mentionedOwners.some((m) => o.includes(m) || m.includes(o.split(" ")[0]))) ? "&#9989; All named" : "&#128123; Some undisclosed"]);
+    rows.push([p.mentionsInternationalTransfer ? `"${p.evidence.transfer}"` : "(no international-transfer section)", "Countries: " + r.counts.countries.join(", "), p.mentionsInternationalTransfer ? "&#9989; Mentioned" : (r.counts.countries.length ? "&#128123; Missing" : "&#9989; n/a")]);
+  }
+  $("#pt").innerHTML = rows.map(([a, b, v]) => `<tr><td>${a.startsWith("&") ? a : esc(a)}</td><td>${esc(b)}</td><td>${v}</td></tr>`).join("");
+  $("#result").scrollIntoView({ behavior: "smooth" });
+}
+
+const q = new URLSearchParams(location.search).get("url");
+if (q) { $("#url").value = q; scan(q); }
+</script>
+</body>
+</html>

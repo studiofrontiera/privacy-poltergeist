@@ -13,7 +13,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@sparticuz/chromium": "^131.0.1",
+    "@sparticuz/chromium": "^158.0.0",
     "geoip-lite": "^1.4.10",
     "playwright-core": "^1.65.2"
   },

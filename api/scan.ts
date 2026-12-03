@@ -34,6 +34,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     } finally { await browser.close(); }
   } catch (e: any) {
     res.statusCode = 400;
-    res.end(JSON.stringify({ error: String(e?.message ?? e).split("\n")[0] }));
+    res.end(JSON.stringify({ error: String(e?.message ?? e).split("\n")[0], debug: q.get("debug") ? String(e?.message ?? e).slice(0, 3000) : undefined }));
   }
 }

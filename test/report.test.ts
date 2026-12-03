@@ -47,3 +47,11 @@ test("generic 'advertising partners' wording lowers an unnamed recipient to info
   assert.ok(g!.siteMayArgue && g!.notVerified);
   assert.ok(r.policy.legalBases.consent);
 });
+
+import { pickLaws } from "../src/report/jurisdiction.js";
+test("laws follow the visitor and the site, not a fixed list", () => {
+  assert.deepEqual(pickLaws({ visitorCountry: "CL", siteHost: "www.example.com" }).laws, ["CL21719"]);
+  assert.deepEqual(pickLaws({ visitorCountry: "CL", siteHost: "tienda.com.br" }).laws, ["CL21719", "LGPD"]);
+  assert.deepEqual(pickLaws({ visitorCountry: "US", visitorRegion: "TX", siteHost: "shop.com" }).laws, ["GDPR"]);
+  assert.deepEqual(pickLaws({ visitorCountry: "DE", siteHost: "x.de" }).laws, ["GDPR"]);
+});

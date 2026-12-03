@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { scanSite } from "../src/scanner/scan.js";
 import { buildReport, type LawId } from "../src/report/build.js";
 import { assertPublicUrl } from "../src/scanner/guard.js";
+import { pickLaws } from "../src/report/jurisdiction.js";
 
 export const config = { maxDuration: 60 };
 
@@ -18,10 +19,16 @@ async function launch() {
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   const q = new URL(req.url ?? "/", "http://x").searchParams;
   const target = q.get("url") ?? "";
-  const laws = (q.get("laws")?.split(",").filter((l) => ALL.includes(l as LawId)) as LawId[]) || ALL;
+  const manual = (q.get("laws") ?? "").split(",").filter((l) => ALL.includes(l as LawId)) as LawId[];
+  const h = (k: string) => { const v = req.headers[k]; return Array.isArray(v) ? v[0] : v; };
+  const visitorCountry = q.get("country") || h("x-vercel-ip-country");
+  const visitorRegion = h("x-vercel-ip-country-region");
   res.setHeader("content-type", "application/json; charset=utf-8");
   try {
     const u = await assertPublicUrl(target);
+    const auto = pickLaws({ visitorCountry, visitorRegion, siteHost: u.hostname });
+    const laws = manual.length ? manual : auto.laws;
+    const jurisdiction = manual.length ? { laws, reasons: ["chosen manually"] } : auto;
     const key = u.origin + u.pathname + "|" + laws.join(",");
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < 15 * 60_000) { res.setHeader("x-cache", "hit"); res.end(hit.body); return; }
@@ -30,7 +37,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const raw = await scanSite(browser, u.toString(), { screenshot: false });
       if (raw.errors.some((x) => x.startsWith("load:")) && !raw.title && !raw.thirdPartyHosts.length)
         throw new Error("The site could not be opened from our scanner (it may block automated visits). No report was produced.");
-      const body = JSON.stringify(buildReport(raw, laws.length ? laws : ALL));
+      const body = JSON.stringify({ ...buildReport(raw, laws), jurisdiction });
       cache.set(key, { at: Date.now(), body });
       res.end(body);
     } finally { await browser.close(); }

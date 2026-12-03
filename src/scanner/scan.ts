@@ -89,10 +89,15 @@ const FP_INIT = `(() => {
   try { let n = 0, t0 = 0; const o = CanvasRenderingContext2D.prototype.measureText; CanvasRenderingContext2D.prototype.measureText = function () { const now = Date.now(); if (now - t0 > 1000) { n = 0; t0 = now; } if (++n === 60) note("fonts"); return o.apply(this, arguments); }; } catch (e) {}
 })();`;
 
+// Time budget: the whole scan must finish inside the serverless limit, so every wait is capped by what is left.
+let deadline = Date.now() + 50_000;
+const left = (reserve = 0) => Math.max(0, deadline - Date.now() - reserve);
+const cap = (ms: number, reserve = 0) => Math.max(1, Math.min(ms, left(reserve)));
+
 async function settle(page: Page, ms = 4000) {
-  try { await page.waitForLoadState("networkidle", { timeout: 12000 }); } catch { /* busy sites never idle */ }
+  try { await page.waitForLoadState("networkidle", { timeout: cap(12000, 15000) }); } catch { /* busy sites never idle */ }
   await page.mouse.wheel(0, 1500).catch(() => {});
-  await page.waitForTimeout(ms);
+  await page.waitForTimeout(cap(ms, 12000));
 }
 
 async function findButtons(page: Page) {
@@ -117,12 +122,13 @@ async function findButtons(page: Page) {
 
 async function resolveCountry(host: string): Promise<string | undefined> {
   try {
-    const [ip] = await dns.resolve4(host);
+    const [ip] = await Promise.race([dns.resolve4(host), new Promise<string[]>((_, rej) => setTimeout(() => rej(new Error("dns timeout")), 1500))]);
     return geoip.lookup(ip)?.country || undefined;
   } catch { return undefined; }
 }
 
-export async function scanSite(browser: Browser, inputUrl: string, opts: { screenshot?: boolean } = {}): Promise<RawScan> {
+export async function scanSite(browser: Browser, inputUrl: string, opts: { screenshot?: boolean; budgetMs?: number } = {}): Promise<RawScan> {
+  deadline = Date.now() + (opts.budgetMs ?? Number(process.env.PP_BUDGET_MS || 42_000));
   const url = /^https?:\/\//.test(inputUrl) ? inputUrl : "https://" + inputUrl;
   const errors: string[] = [];
   const firstParty = registrableDomain(new URL(url).hostname);
@@ -140,7 +146,7 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   record(page1, requests, firstParty, () => phase);
   let cmp: string | undefined;
   page1.on("request", (r) => { if (!cmp && isConsentManager(r.url())) cmp = new URL(r.url()).hostname; });
-  try { await page1.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 }); } catch (e: any) { errors.push("load: " + e.message.split("\n")[0]); }
+  try { await page1.goto(url, { waitUntil: "domcontentloaded", timeout: cap(25000, 15000) }); } catch (e: any) { errors.push("load: " + e.message.split("\n")[0]); }
   await settle(page1);
   const finalUrl = page1.url();
   const title = await page1.title().catch(() => "");
@@ -178,7 +184,7 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   const leakTest: LeakTestRun = { attempted: false };
   try {
     const field = page1.locator('input[type=email]:visible, input[name*=mail i]:visible, input[id*=mail i]:visible, input[placeholder*=mail i]:visible, input[placeholder*=correo i]:visible').first();
-    if (await field.count()) {
+    if (left() > 20000 && await field.count()) {
       const label = await field.evaluate((el) => (el as HTMLInputElement).name || (el as HTMLInputElement).id || (el as HTMLInputElement).placeholder || "email").catch(() => "email");
       await field.click({ timeout: 3000 });
       await field.pressSequentially(CANARY, { delay: 15, timeout: 8000 });
@@ -194,7 +200,8 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   // ---- Pass 2: the same visitor clicks "Accept" ----
   const after = new Map<string, any>();
   let acceptClicked = false;
-  if (accept) {
+  if (accept && left() < 8000) errors.push("time budget: skipped the 'Accept' pass");
+  if (accept && left() >= 8000) {
     page1.removeAllListeners("request");
     await collect(page1, after, firstParty, thirdParty);
     record(page1, requests, firstParty, () => phase);
@@ -203,7 +210,7 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
       const fr = frames[accept.frameIdx];
       await fr.getByText(accept.text, { exact: true }).first().click({ timeout: 4000 });
       acceptClicked = true;
-      await settle(page1, 5000);
+      await settle(page1, 4000);
     } catch (e: any) { errors.push("accept click failed: " + e.message.split("\n")[0]); }
   }
 
@@ -216,12 +223,13 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
 
   // ---- Privacy policy text ----
   let policyText: string | undefined;
-  if (policyLink) {
+  if (policyLink && left() < 5000) errors.push("time budget: privacy policy not read");
+  if (policyLink && left() >= 5000) {
     try {
       const p = await ctx1.newPage();
-      await p.goto(policyLink.h, { waitUntil: "domcontentloaded", timeout: 25000 });
-      try { await p.waitForLoadState("networkidle", { timeout: 8000 }); } catch { /* keep going */ }
-      await p.waitForTimeout(1500);
+      await p.goto(policyLink.h, { waitUntil: "domcontentloaded", timeout: cap(20000, 1500) });
+      try { await p.waitForLoadState("networkidle", { timeout: cap(8000, 1500) }); } catch { /* keep going */ }
+      await p.waitForTimeout(cap(1500, 500));
       policyText = (await p.evaluate(() => document.body?.innerText || "")).slice(0, 120000);
       await p.close();
     } catch (e: any) { errors.push("policy: " + e.message.split("\n")[0]); }

@@ -90,8 +90,9 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
     <button type="submit">Summon the ghosts</button>
   </form>
   <div class="laws" id="laws">
-    <span class="chip on" data-law="GDPR">EU GDPR</span><span class="chip on" data-law="CCPA">California CCPA</span><span class="chip on" data-law="LGPD">Brazil LGPD</span><span class="chip on" data-law="CL21719">Chile 21.719</span>
+    <span class="chip" data-law="GDPR">EU GDPR</span><span class="chip" data-law="CCPA">California CCPA</span><span class="chip" data-law="LGPD">Brazil LGPD</span><span class="chip" data-law="CL21719">Chile 21.719</span>
   </div>
+  <div class="hint" id="lawhint">Laws are picked automatically from where you are and the site's domain. Tap a law to choose manually.</div>
   <div class="hint">No site handy? <a href="#" id="demo">Scan our haunted demo shop</a> (a fictional store we built with typical mistakes, so you can see every ghost without naming a real brand).</div>
   <div class="how">
     <div><b>1. We visit like a new guest</b>A real browser opens the site and records every request before you answer the cookie banner.</div>
@@ -110,6 +111,7 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
         <p class="headline" id="headline"></p>
         <div class="site" id="site"></div>
         <div class="stats" id="stats"></div>
+        <div class="note" id="juris"></div>
         <div class="note">Observations from one automated visit by a new visitor. Each finding shows what the site may legitimately argue and what we cannot see from outside.</div>
         <div class="actions"><button class="ghost" id="share">Copy share link</button><button class="ghost" id="dl">Download JSON</button></div>
       </div>
@@ -136,7 +138,7 @@ const flag = (cc) => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUp
 const GHOST = '<svg class="ghost" viewBox="0 0 44 52"><path d="M22 2C11 2 4 10 4 21v29l6-5 6 5 6-5 6 5 6-5 6 5V21C40 10 33 2 22 2z" fill="var(--sev)" opacity=".92"/><circle cx="15" cy="20" r="3.5" fill="#0b0a12"/><circle cx="29" cy="20" r="3.5" fill="#0b0a12"/><ellipse cx="22" cy="31" rx="4" ry="5" fill="#0b0a12"/></svg>';
 let current = null;
 
-document.querySelectorAll(".chip").forEach((c) => c.onclick = () => c.classList.toggle("on"));
+document.querySelectorAll(".chip").forEach((c) => c.onclick = () => { c.classList.toggle("on"); $("#lawhint").textContent = laws().length ? "Manual choice: " + laws().join(", ") + ". Untick all to go back to automatic." : "Laws are picked automatically from where you are and the site's domain. Tap a law to choose manually."; });
 const laws = () => [...document.querySelectorAll(".chip.on")].map((c) => c.dataset.law);
 document.querySelectorAll(".tab[data-tab]").forEach((t) => t.onclick = () => {
   document.querySelectorAll(".tab[data-tab]").forEach((x) => x.classList.toggle("on", x === t));
@@ -158,8 +160,9 @@ async function scan(url) {
   let i = 0; const tick = () => $("#status").innerHTML = '<div class="spinner">&#128123;</div><div>' + LINES[i++ % LINES.length] + "</div>";
   tick(); const timer = setInterval(tick, 5000);
   try {
-    const r = await fetch("/api/scan?url=" + encodeURIComponent(url) + "&laws=" + laws().join(","));
-    const j = await r.json();
+    const r = await fetch("/api/scan?url=" + encodeURIComponent(url) + (laws().length ? "&laws=" + laws().join(",") : ""));
+    const txt = await r.text(); let j;
+    try { j = JSON.parse(txt); } catch { throw new Error(r.status === 504 || /timed out|error occurred/i.test(txt) ? "This site took too long to analyse. Please try again; heavy sites sometimes need a second attempt." : "Scan failed (" + r.status + ")."); }
     if (!r.ok) throw new Error(j.error || "Scan failed");
     history.replaceState(null, "", "/?url=" + encodeURIComponent(url));
     render(j);
@@ -174,6 +177,7 @@ function render(r) {
   $("#arc").style.stroke = col; $("#grade").style.color = col;
   requestAnimationFrame(() => { $("#arc").style.transition = "stroke-dashoffset 1.2s"; $("#arc").style.strokeDashoffset = 540 - 540 * r.score / 100; });
   $("#headline").textContent = r.headline;
+  $("#juris").innerHTML = r.jurisdiction ? "<b>Laws applied:</b> " + r.jurisdiction.reasons.map(esc).join("; ") : "";
   $("#site").innerHTML = esc(r.site.title || "") + " &middot; " + esc(r.site.finalUrl) + " &middot; scanned " + new Date(r.site.scannedAt).toLocaleString();
   const c = r.counts;
   $("#stats").innerHTML = [[r.ghosts.length, "findings"], [c.companies, "companies receiving data"], [c.personalDataTypes ?? 0, "kinds of personal data sent"], [c.beforeConsent, "before consent"], [c.countries.length, "countries: " + c.countries.join(", ")]]

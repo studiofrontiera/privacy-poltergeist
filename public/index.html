@@ -79,7 +79,26 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
 .g p.ctx{font-size:13px;color:var(--muted);margin:4px 0}.g p.ctx b{color:#cfc9ea;font-weight:600}
 .note{color:var(--muted);font-size:13px;margin-top:12px}
 .clean{font-size:18px;text-align:center;padding:40px;background:var(--panel);border-radius:16px}
+.haunt{position:relative;background:#08070e;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:0 0 18px;min-height:200px}
+.hm-svg{display:block;width:100%;height:auto}
+.hm-land{fill:#17142a;stroke:#2b2740;stroke-width:.6}
+.hm-you{fill:var(--glow)}.hm-you-ring{fill:none;stroke:var(--glow);stroke-width:2;animation:ring 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(4);opacity:0}}
+.hm-you-label{fill:var(--glow);font:700 13px Inter,sans-serif}
+.hm-trail{fill:none;stroke-width:1.6;opacity:.55}.hm-trail.pre{stroke:var(--crit)}.hm-trail.post{stroke:var(--low)}
+.hm-ghost path{fill:#ece8ff;filter:drop-shadow(0 0 6px #fff)}.hm-ghost.pre path{fill:#ffd0d9;filter:drop-shadow(0 0 8px var(--crit))}.hm-ghost.post path{fill:#d6f3ff;filter:drop-shadow(0 0 8px var(--low))}.hm-ghost .eye{fill:#0b0a12}
+.hm-lead{stroke-width:.8;opacity:.6}.hm-lead.pre{stroke:var(--crit)}.hm-lead.post{stroke:var(--low)}
+.hm-dot.pre{fill:var(--crit)}.hm-dot.post{fill:var(--low)}
+.hm-co{fill:#ece8ff;font:700 12px Inter,sans-serif;paint-order:stroke;stroke:#08070e;stroke-width:3px}
+.hm-data{fill:#b9b2d6;font:11px Inter,sans-serif;paint-order:stroke;stroke:#08070e;stroke-width:3px}
+.hm-cap{position:absolute;left:18px;top:14px;font:400 22px Creepster,cursive;letter-spacing:1px;color:var(--glow);text-shadow:0 0 12px #a6ff7a55;max-width:52%}
+.hm-counter{position:absolute;left:18px;bottom:14px;color:var(--muted);font-size:14px}.hm-counter b{color:var(--ink);font-size:22px;margin:0 4px 0 12px}.hm-counter b:first-child{margin-left:0}
+.hm-tools{position:absolute;right:12px;top:12px;display:flex;gap:6px}.hm-tools button{padding:8px 12px;font-size:13px;border-radius:10px;background:#15131fcc;color:var(--ink);border:1px solid var(--line)}
+@media(max-width:700px){.hm-cap{font-size:16px}.hm-counter{font-size:12px}.hm-counter b{font-size:16px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="/haunt.js"></script>
 </head>
 <body>
 <header class="wrap">
@@ -104,6 +123,7 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
 <main class="wrap">
   <div id="status"></div>
   <section id="result">
+    <div class="haunt"><div id="hauntmap"></div><div class="hm-tools"><button id="replay">&#8635; Replay</button><button id="mute">&#128266; Sound</button><button id="card">Share my digital shadow</button></div></div>
     <div class="summary">
       <div class="meter"><svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" stroke="#2b2740" stroke-width="16" fill="none"/><circle id="arc" cx="100" cy="100" r="86" stroke="var(--glow)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="540" stroke-dashoffset="540"/></svg>
         <div class="val"><div class="grade" id="grade">A</div><small><span id="score">100</span>/100 transparency</small></div></div>
@@ -146,8 +166,11 @@ document.querySelectorAll(".tab[data-tab]").forEach((t) => t.onclick = () => {
 });
 $("#ownerMode").onchange = (e) => document.body.classList.toggle("owner-mode", e.target.checked);
 
-$("#f").onsubmit = (e) => { e.preventDefault(); scan($("#url").value.trim()); };
-$("#demo").onclick = (e) => { e.preventDefault(); const u = location.origin + "/haunted-shop/"; $("#url").value = u; scan(u); };
+$("#f").onsubmit = (e) => { e.preventDefault(); window.hauntUnlockAudio && hauntUnlockAudio(); scan($("#url").value.trim()); };
+$("#replay").onclick = () => current && haunt(current, $("#hauntmap"));
+let isMuted = false; $("#mute").onclick = () => { isMuted = !isMuted; hauntMute(isMuted); $("#mute").innerHTML = isMuted ? "&#128263; Muted" : "&#128266; Sound"; };
+$("#card").onclick = () => current && hauntCard(current);
+$("#demo").onclick = (e) => { e.preventDefault(); window.hauntUnlockAudio && hauntUnlockAudio(); const u = location.origin + "/haunted-shop/"; $("#url").value = u; scan(u); };
 $("#share").onclick = () => { const u = location.origin + "/?url=" + encodeURIComponent(current.site.url); navigator.clipboard?.writeText(u); $("#share").textContent = "Link copied"; };
 $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], { type: "application/json" })); a.download = "privacy-poltergeist-report.json"; a.click(); };
 
@@ -219,6 +242,7 @@ function render(r) {
   }
   $("#pt").innerHTML = rows.map(([a, b, v]) => `<tr><td>${a.startsWith("&") ? a : esc(a)}</td><td>${esc(b)}</td><td>${v}</td></tr>`).join("");
   $("#result").scrollIntoView({ behavior: "smooth" });
+  if (window.haunt) haunt(r, $("#hauntmap"));
 }
 
 const q = new URLSearchParams(location.search).get("url");

@@ -23,6 +23,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const h = (k: string) => { const v = req.headers[k]; return Array.isArray(v) ? v[0] : v; };
   const visitorCountry = q.get("country") || h("x-vercel-ip-country");
   const visitorRegion = h("x-vercel-ip-country-region");
+  const lat = Number(h("x-vercel-ip-latitude")), lon = Number(h("x-vercel-ip-longitude"));
+  // Rounded to ~10 km: enough to draw "you" on a world map, not a precise location. Never stored.
+  const visitor = { country: visitorCountry || null, lat: Number.isFinite(lat) && lat ? Math.round(lat * 10) / 10 : null, lon: Number.isFinite(lon) && lon ? Math.round(lon * 10) / 10 : null };
+  const withVisitor = (body: string) => body.replace(/}\s*$/, `,"visitor":${JSON.stringify(visitor)}}`);
   res.setHeader("content-type", "application/json; charset=utf-8");
   try {
     const u = await assertPublicUrl(target);
@@ -31,7 +35,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const jurisdiction = manual.length ? { laws, reasons: ["chosen manually"] } : auto;
     const key = u.origin + u.pathname + "|" + laws.join(",");
     const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < 15 * 60_000) { res.setHeader("x-cache", "hit"); res.end(hit.body); return; }
+    if (hit && Date.now() - hit.at < 15 * 60_000) { res.setHeader("x-cache", "hit"); res.end(withVisitor(hit.body)); return; }
     const browser = await launch();
     try {
       const t0 = Date.now();
@@ -44,7 +48,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         throw new Error("The site could not be opened from our scanner (it may block automated visits). No report was produced.");
       const body = JSON.stringify({ ...buildReport(raw, laws), jurisdiction });
       cache.set(key, { at: Date.now(), body });
-      res.end(body);
+      res.end(withVisitor(body));
     } finally { await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]); }
   } catch (e: any) {
     res.statusCode = 400;

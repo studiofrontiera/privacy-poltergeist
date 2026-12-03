@@ -39,3 +39,11 @@ test("score never leaves 0..100", () => {
   const r = buildReport(base({ trackers: many, consent: { bannerFound: false, acceptClicked: false, hasRejectButton: false } }));
   assert.ok(r.score >= 0 && r.score <= 100);
 });
+
+test("generic 'advertising partners' wording lowers an unnamed recipient to information", () => {
+  const r = buildReport(base({ trackers: [{ ...meta, phase: "after-consent" }], policy: { text: policy("We share data with advertising partners for marketing, based on your consent.") } }));
+  const g = r.ghosts.find((x) => x.kind === "phantom");
+  assert.ok(g); assert.equal(g!.severity, "low"); assert.equal(g!.status, "For information");
+  assert.ok(g!.siteMayArgue && g!.notVerified);
+  assert.ok(r.policy.legalBases.consent);
+});

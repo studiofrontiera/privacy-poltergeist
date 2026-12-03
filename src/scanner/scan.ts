@@ -83,6 +83,9 @@ const FP_INIT = `(() => {
   try { const o = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function () { note("canvas"); return o.apply(this, arguments); }; } catch (e) {}
   try { for (const C of [WebGLRenderingContext, typeof WebGL2RenderingContext !== "undefined" ? WebGL2RenderingContext : null]) { if (!C) continue; const o = C.prototype.getParameter; C.prototype.getParameter = function (p) { if (p === 37445 || p === 37446) note("webgl"); return o.apply(this, arguments); }; } } catch (e) {}
   try { const O = window.OfflineAudioContext; if (O) { window.OfflineAudioContext = function () { note("audio"); return new O(...arguments); }; window.OfflineAudioContext.prototype = O.prototype; } } catch (e) {}
+  try { const md = navigator.mediaDevices; if (md && md.getUserMedia) { const o = md.getUserMedia.bind(md); md.getUserMedia = function (c) { if (c && c.audio) note("perm:microphone"); if (c && c.video) note("perm:camera"); return o(c); }; } } catch (e) {}
+  try { const g = navigator.geolocation; if (g) { const a = g.getCurrentPosition.bind(g), w = g.watchPosition.bind(g); g.getCurrentPosition = function () { note("perm:location"); return a(...arguments); }; g.watchPosition = function () { note("perm:location"); return w(...arguments); }; } } catch (e) {}
+  try { if (window.Notification && Notification.requestPermission) { const o = Notification.requestPermission.bind(Notification); Notification.requestPermission = function () { note("perm:notifications"); return o(...arguments); }; } } catch (e) {}
   try { let n = 0, t0 = 0; const o = CanvasRenderingContext2D.prototype.measureText; CanvasRenderingContext2D.prototype.measureText = function () { const now = Date.now(); if (now - t0 > 1000) { n = 0; t0 = now; } if (++n === 60) note("fonts"); return o.apply(this, arguments); }; } catch (e) {}
 })();`;
 

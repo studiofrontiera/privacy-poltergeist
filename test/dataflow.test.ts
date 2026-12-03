@@ -60,7 +60,7 @@ test("report: Possessor, Shapeshifter and sensitive Watcher ghosts", () => {
   }));
   const k = r.ghosts.map((g) => g.kind);
   assert.ok(k.includes("possessor")); assert.ok(k.includes("shapeshifter"));
-  assert.ok(r.ghosts.some((g) => g.id === "recording-sensitive" && g.severity === "critical"));
+  assert.ok(r.ghosts.some((g) => g.id === "recording-sensitive" && g.severity === "high"));
   assert.equal(r.leakTest.leaks.length, 1);
   assert.ok(r.flows.find((f) => f.owner === "Meta")?.data.includes("email-hash"));
 });

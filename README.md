@@ -12,14 +12,20 @@ Each problem appears as a ghost in a haunted house:
 | The Watcher | Session recording (every click and scroll) before consent |
 | The Wanderer | Data flows to other countries with no international-transfer notice |
 | The Phantom Recipient | A company receives your data but the policy never names it |
-| The Liar | The policy promises the opposite ("we don't sell", "only essential cookies", "stored only in the EU") |
+| The Contradiction | A policy sentence ("we don't sell", "only essential cookies", "stored only in the EU") next to an observation that does not match it |
+| The Possessor | An e-mail typed into a form (never sent) reaches a third party, plain or hashed |
+| The Whisperer | Tracking IDs are synced between ad companies |
+| The Shapeshifter | Scripts read canvas / WebGL / audio / font fingerprint signals |
+| The Listener | The page asks for microphone, camera, location or notifications on load |
 | The Mimic | A consent checkbox is ticked for you |
 | The Silence | No policy, no rights section, no contact, no "Do Not Sell" link |
 | The One-Way Door / Absent Gatekeeper | No reject button, or no banner at all |
 
-Owner mode maps every ghost to **EU GDPR, California CCPA/CPRA, Brazil LGPD and Chile Ley 21.719** and gives a one-line fix.
+The "What data leaves" tab lists, per company, the personal data it actually receives: pages visited, tracking IDs, click IDs, device data, IP address, search terms, e-mail or phone (plain or hashed).
 
-> Automated check, not legal advice.
+Every finding is neutral: what we observed, what the site may legitimately argue (consent given elsewhere, legitimate interest, recipients described by category, fraud prevention) and what an outside scan cannot verify. Owner mode adds the relevant articles of **EU GDPR, California CCPA/CPRA, Brazil LGPD and Chile Ley 21.719** and a concrete fix, with code where possible.
+
+> Observations from one automated visit, not legal conclusions or legal advice.
 
 ## Try it
 - Live app: https://privacypoltergeist.vercel.app (demo: https://privacypoltergeist.vercel.app/haunted-shop/)

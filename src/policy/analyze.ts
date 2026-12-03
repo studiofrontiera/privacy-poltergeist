@@ -13,6 +13,8 @@ export type PolicyClaims = {
   rights: { access: boolean; rectification: boolean; erasure: boolean; portability: boolean; objection: boolean; complaint: boolean };
   hasContact: boolean;
   mentionsRetention: boolean;
+  legalBases: { consent: boolean; legitimateInterest: boolean; contract: boolean };
+  genericRecipients?: string;          // e.g. "advertising partners": recipients described by category
   evidence: Record<string, string>;    // claim -> quoted sentence
 };
 
@@ -63,6 +65,10 @@ const P = {
   object: /(object(ion)?|oposici[oó]n|oposi[cç][aã]o|opt[- ]out)/i,
   complaint: /(supervisory authority|data protection authority|lodge a complaint|agencia de protecci[oó]n de datos|autoridad de control|ANPD|reclamo|reclama[cç][aã]o)/i,
   contact: /([\w.+-]+@[\w-]+\.[\w.]+|data protection officer|\bDPO\b|delegado de protecci[oó]n|encarregado)/i,
+  consent: /(your consent|with consent|consentimiento|consentimento|you agree|usted acepta|autoriza)/i,
+  legit: /(legitimate interest|inter[eé]s leg[ií]timo|leg[ií]timo inter[eé]s|interesse leg[ií]timo)/i,
+  contract: /(performance of (a|the) contract|necessary (for|to perform) (the|a|our) contract|ejecuci[oó]n (de un|del) contrato|execu[cç][aã]o (de )?contrato)/i,
+  generic: /(advertising partners|marketing partners|analytics providers|third[- ]party (service )?providers|service providers|business partners|socios (comerciales|publicitarios|estrat[eé]gicos)|proveedores (de servicios|tecnol[oó]gicos|externos)|empresas relacionadas|terceros proveedores|parceiros (comerciais|de publicidade)|prestadores de servi[cç]os)/i,
   retention: /(retain|retention|keep your (data|information) for|conservaremos|plazo de conservaci[oó]n|per[ií]odo de conservaci[oó]n|reten[cç][aã]o|armazenaremos por)/i,
 };
 
@@ -86,11 +92,13 @@ export function analyzePolicy(text?: string): PolicyClaims {
   const t = (text ?? "").replace(/\s*\n+\s*/g, ". ").replace(/\.(\s*\.)+/g, ".").replace(/\s+/g, " ");
   const empty = { access: false, rectification: false, erasure: false, portability: false, objection: false, complaint: false };
   if (t.split(" ").length < 80) {
-    return { found: false, words: 0, mentionedOwners: [], mentionsInternationalTransfer: false, mentionsCookies: false, claimsNoSale: false, claimsNoSharing: false, claimsEssentialOnly: false, rights: empty, hasContact: false, mentionsRetention: false, evidence: {} };
+    return { found: false, words: 0, legalBases: { consent: false, legitimateInterest: false, contract: false }, mentionedOwners: [], mentionsInternationalTransfer: false, mentionsCookies: false, claimsNoSale: false, claimsNoSharing: false, claimsEssentialOnly: false, rights: empty, hasContact: false, mentionsRetention: false, evidence: {} };
   }
   const evidence: Record<string, string> = {};
   const has = (key: string, re: RegExp) => { const s = sentenceAround(t, re); if (s) evidence[key] = s; return Boolean(s); };
   const local = t.match(P.localOnly);
+  const generic = t.match(P.generic);
+  if (generic) has("generic", P.generic);
   return {
     found: true,
     words: t.split(" ").length,
@@ -105,6 +113,8 @@ export function analyzePolicy(text?: string): PolicyClaims {
     rights: { access: P.access.test(t), rectification: P.rect.test(t), erasure: P.erase.test(t), portability: P.port.test(t), objection: P.object.test(t), complaint: P.complaint.test(t) },
     hasContact: P.contact.test(t),
     mentionsRetention: P.retention.test(t),
+    legalBases: { consent: has("consent", P.consent), legitimateInterest: has("legit", P.legit), contract: P.contract.test(t) },
+    genericRecipients: generic ? generic[0] : undefined,
     evidence,
   };
 }

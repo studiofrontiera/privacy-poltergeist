@@ -28,6 +28,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const browser = await launch();
     try {
       const raw = await scanSite(browser, u.toString(), { screenshot: false });
+      if (raw.errors.some((x) => x.startsWith("load:")) && !raw.title && !raw.thirdPartyHosts.length)
+        throw new Error("The site could not be opened from our scanner (it may block automated visits). No report was produced.");
       const body = JSON.stringify(buildReport(raw, laws.length ? laws : ALL));
       cache.set(key, { at: Date.now(), body });
       res.end(body);

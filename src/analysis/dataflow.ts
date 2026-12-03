@@ -113,6 +113,7 @@ export function analyzeFlows(requests: ReqRecord[], ctx: { siteHost: string; tit
     const f: Flow = by.get(key) ?? { owner: t.owner, category: t.category, country: t.country, phase: r.phase, data: ["ip-address"], examples: [{ kind: "ip-address", param: "every request" }], requests: 0 };
     if (t.category === "session-recording" && !f.data.includes("session-replay")) { f.data.push("session-replay"); f.examples.push({ kind: "session-replay", param: "recording script" }); }
     f.requests++;
+    if (f.category === "tag-manager" && t.category !== "tag-manager") f.category = t.category;
     if (r.phase === "before-consent") f.phase = "before-consent";
     for (const c of classifyRequest(r, ctx)) {
       if (!f.data.includes(c.kind)) { f.data.push(c.kind); f.examples.push(c); }

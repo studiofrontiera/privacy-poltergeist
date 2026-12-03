@@ -114,7 +114,7 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
   if (policy.claimsNoSale && adTrackers.length) {
     ghosts.push({ id: "liar-sale", kind: "liar", ghostName: "The Liar", title: "Policy says \"we don't sell your data\", yet ad networks receive it", severity: "critical",
       detail: `Advertising trackers present: ${Array.from(new Set(adTrackers.map((t) => t.owner))).join(", ")}. Under CCPA, sharing for cross-context behavioural advertising counts as "sharing" and needs an opt-out.`,
-      evidence: [policy.evidence.noSale ?? ""].filter(Boolean), laws: pick([ref("CCPA", "optOut"), ref("GDPR", "policy")]),
+      evidence: [policy.evidence.noSale ?? ""].filter(Boolean), laws: pick([ref("CCPA", "optOut"), ref("GDPR", "policy"), ref("LGPD", "policy"), ref("CL21719", "policy")]),
       fix: "Either remove ad pixels or rewrite the promise and add a \"Do Not Sell or Share My Personal Information\" link that honours Global Privacy Control." });
   }
   if (policy.claimsNoSharing && raw.trackers.length) {
@@ -194,7 +194,7 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
   if (idSyncs.length) {
     const pairs = idSyncs.slice(0, 6).map((s) => `${s.from} → ${s.to}`);
     ghosts.push({ id: "id-sync", kind: "whisperer", ghostName: "The Whisperer", severity: idSyncs.length >= 3 ? "critical" : "high",
-      title: `Your tracking ID is passed between ${new Set(idSyncs.flatMap((s) => [s.from, s.to])).size} ad companies`,
+      title: `Your tracking ID is passed between ${new Set(idSyncs.flatMap((s) => [s.from, s.to]).filter((x) => !x.startsWith("this site"))).size} companies`,
       detail: `Cookie-syncing calls link the ID one company gave you to another company's ID, so they can merge profiles: ${pairs.join(", ")}${idSyncs.length > 6 ? ` and ${idSyncs.length - 6} more` : ""}.`,
       evidence: idSyncs.slice(0, 2).map((s) => s.sample),
       laws: pick([ref("GDPR", "sharing"), ref("CCPA", "sharing"), ref("LGPD", "sharing"), ref("CL21719", "sharing")]),

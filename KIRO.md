@@ -8,9 +8,9 @@ Privacy Poltergeist was built spec-first. Everything Kiro used lives in [`.kiro/
 - `structure.md`: the three-layer rule: the scanner collects facts, the policy reader extracts promises, the report compares them.
 - `privacy-laws.md`: a GDPR / CCPA / LGPD / Chile 21.719 cheat sheet, included only when report, policy or law files are open (`fileMatch`), so the agent cites articles consistently without that context in every chat.
 
-## Specs (5 features)
+## Specs (6 features)
 Each has requirements in EARS form ("WHEN ... THE SYSTEM SHALL ..."), a design and a task list:
-`scanner`, `policy-vs-reality`, `haunted-report`, `gpc-signal`, `dark-patterns`.
+`scanner`, `policy-vs-reality`, `haunted-report`, `data-flows`, `gpc-signal`, `dark-patterns`.
 The requirement IDs (R1-R7) are referenced from tasks, so every task traces back to a requirement.
 
 ## Hooks (4)
@@ -27,4 +27,6 @@ The requirement IDs (R1-R7) are referenced from tasks, so every task traces back
 A property-style test generates hundreds of random first-party hosts and asserts none is misclassified as a tracker.
 
 ## Kiro sessions log
-_Filled in during the build: which spec tasks Kiro executed, what the hooks caught._
+Honest split of the work, kept up to date:
+- Specs, steering, hooks and the first implementation of `scanner`, `policy-vs-reality`, `haunted-report` and `data-flows` (tasks 1-8) were written spec-first with an AI coding assistant, following the same requirement IDs.
+- Tasks executed inside Kiro: _added after each Kiro session (spec, task numbers, what the hooks caught)._

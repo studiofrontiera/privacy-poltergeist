@@ -22,7 +22,7 @@ Owner mode maps every ghost to **EU GDPR, California CCPA/CPRA, Brazil LGPD and 
 > Automated check, not legal advice.
 
 ## Try it
-- Live app: _link added at submission_
+- Live app: https://privacypoltergeist.vercel.app (demo: https://privacypoltergeist.vercel.app/haunted-shop/)
 - Offline demo: open the app and click **"Open the haunted demo shop report"**. The demo shop (`public/haunted-shop/`) is a fictional store that deliberately makes common mistakes.
 
 ## How it works

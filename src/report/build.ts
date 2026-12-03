@@ -179,6 +179,7 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
       evidence: [l.sample], laws: pick([ref("GDPR", "minimisation"), ref("GDPR", "sharing"), ref("CCPA", "sharing"), ref("LGPD", "sharing"), ref("CL21719", "sharing")]),
       fix: `Turn off automatic form/"advanced matching" capture in ${l.owner}'s tag and send customer data only after an explicit, consented action.`,
       code: l.owner === "Meta" ? "fbq('set', 'autoConfig', false, 'PIXEL_ID'); // before fbq('init', ...)\n// Events Manager > Settings > Automatic advanced matching: Off"
+        : l.owner === "Google" ? "// Google tag settings > Data collection > User-provided data capabilities:\n// turn off \"Automatically detect user-provided data\" or gate it behind consent (ad_user_data: 'denied')"
         : l.owner.startsWith("TikTok") ? "// TikTok Events Manager > Settings > Automatic Advanced Matching: Off\nttq.instance('PIXEL_ID').identify() // call only after consent"
         : "// Disable automatic form capture in the vendor dashboard and mask inputs: <input data-private ...>" });
   }

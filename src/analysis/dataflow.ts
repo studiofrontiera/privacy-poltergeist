@@ -43,7 +43,7 @@ const P: [DataKind, RegExp][] = [
   ["click-id", /^(gclid|fbclid|ttclid|msclkid|dclid|gbraid|wbraid|li_fat_id|epik)$/i],
   ["device", /^(sr|vp|sd|ul|de|screen|sh|sw|scr|res|resolution|viewport|ua|uach|uafvl|uap|uapv|uam|platform|lang|language|tz|timezone|bw|bh|dpr|cd|color_?depth)$/i],
   ["location", /^(lat|lng|lon|latitude|longitude|geo|zip|postal_?code|city|region)$/i],
-  ["search-query", /^(q|query|search|search_?term|keyword|kw|s)$/i],
+  ["search-query", /^(q|query|search|search_?term|search_?query)$/i],
 ];
 const EMAIL_KEY = /(^|[\[_.])(em|email|e_?mail|mail|sha256_email|hashed_email|email_hash)\]?$/i;
 const PHONE_KEY = /(^|[\[_.])(ph|phone|phone_number|tel|mobile|sha256_phone)\]?$/i;

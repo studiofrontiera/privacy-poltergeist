@@ -94,6 +94,14 @@ let deadline = Date.now() + 50_000;
 const left = (reserve = 0) => Math.max(0, deadline - Date.now() - reserve);
 const cap = (ms: number, reserve = 0) => Math.max(1, Math.min(ms, left(reserve)));
 
+// page.evaluate has no timeout; a busy page can hang it forever. Race it against a timer.
+function ev<T = any>(target: { evaluate: (fn: any, arg?: any) => Promise<any> }, fn: any, fallback: any = [], ms = 5000): Promise<T> {
+  return Promise.race([target.evaluate(fn).catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), cap(ms)))]);
+}
+function within<T>(p: Promise<T>, fallback: T, ms = 5000): Promise<T> {
+  return Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
+}
+
 async function settle(page: Page, ms = 4000) {
   try { await page.waitForLoadState("networkidle", { timeout: cap(12000, 15000) }); } catch { /* busy sites never idle */ }
   await page.mouse.wheel(0, 1500).catch(() => {});
@@ -106,7 +114,7 @@ async function findButtons(page: Page) {
   let accept: { frameIdx: number; text: string } | null = null;
   let reject = false;
   for (let i = 0; i < frames.length; i++) {
-    const texts: string[] = await frames[i].evaluate(() =>
+    const texts: string[] = await ev(frames[i], () =>
       Array.from(document.querySelectorAll("button, a[role=button], [role=button], input[type=button], input[type=submit], a"))
         .filter((el) => { const r = (el as HTMLElement).getBoundingClientRect(); return r.width > 0 && r.height > 0; })
         .map((el) => ((el as HTMLElement).innerText || (el as HTMLInputElement).value || "").trim().replace(/\s+/g, " "))
@@ -148,17 +156,18 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   page1.on("request", (r) => { if (!cmp && isConsentManager(r.url())) cmp = new URL(r.url()).hostname; });
   try { await page1.goto(url, { waitUntil: "domcontentloaded", timeout: cap(25000, 15000) }); } catch (e: any) { errors.push("load: " + e.message.split("\n")[0]); }
   await settle(page1);
+  console.log("[pp] loaded", Date.now() - (deadline - 42000));
   const finalUrl = page1.url();
-  const title = await page1.title().catch(() => "");
+  const title = await within(page1.title(), "");
   const screenshot = opts.screenshot ? (await page1.screenshot({ type: "jpeg", quality: 55 }).catch(() => null))?.toString("base64") : undefined;
 
-  const cookies = (await ctx1.cookies()).map((c) => ({ name: c.name, domain: c.domain, thirdParty: registrableDomain(c.domain.replace(/^\./, "")) !== firstParty }));
+  const cookies = (await within(ctx1.cookies(), [] as any[])).map((c) => ({ name: c.name, domain: c.domain, thirdParty: registrableDomain(c.domain.replace(/^\./, "")) !== firstParty }));
 
-  const links = await page1.evaluate(() => Array.from(document.querySelectorAll("a")).map((a) => ({ t: (a.innerText || "").trim().slice(0, 80), h: (a as HTMLAnchorElement).href }))).catch(() => [] as { t: string; h: string }[]);
+  const links: { t: string; h: string }[] = await ev(page1, () => Array.from(document.querySelectorAll("a")).map((a) => ({ t: (a.innerText || "").trim().slice(0, 80), h: (a as HTMLAnchorElement).href }))).catch(() => [] as { t: string; h: string }[]);
   const policyLink = links.find((l) => POLICY_RE.test(l.t) && l.h.startsWith("http")) ?? links.find((l) => POLICY_RE.test(l.h) && l.h.startsWith("http"));
   const doNotSellLink = links.some((l) => DNS_RE.test(l.t));
 
-  const preTickedBoxes: string[] = await page1.evaluate(() =>
+  const preTickedBoxes: string[] = await ev(page1, () =>
     Array.from(document.querySelectorAll("input[type=checkbox]:checked")).map((el) => {
       const label = (el.closest("label") as HTMLElement | null)?.innerText || (el.parentElement as HTMLElement | null)?.innerText || (el as HTMLInputElement).name;
       return (label || "").trim().slice(0, 120);
@@ -166,7 +175,7 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   ).catch(() => []);
 
   // Sensitive fields on the landing page (matter when session recorders are present)
-  const sensitiveFields: string[] = await page1.evaluate(() => {
+  const sensitiveFields: string[] = await ev(page1, () => {
     const out = new Set<string>();
     for (const el of Array.from(document.querySelectorAll("input, textarea, select"))) {
       const i = el as HTMLInputElement;
@@ -185,7 +194,7 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
   try {
     const field = page1.locator('input[type=email]:visible, input[name*=mail i]:visible, input[id*=mail i]:visible, input[placeholder*=mail i]:visible, input[placeholder*=correo i]:visible').first();
     if (left() > 20000 && await field.count()) {
-      const label = await field.evaluate((el) => (el as HTMLInputElement).name || (el as HTMLInputElement).id || (el as HTMLInputElement).placeholder || "email").catch(() => "email");
+      const label = await field.evaluate((el: any) => (el as HTMLInputElement).name || (el as HTMLInputElement).id || (el as HTMLInputElement).placeholder || "email").catch(() => "email");
       await field.click({ timeout: 3000 });
       await field.pressSequentially(CANARY, { delay: 15, timeout: 8000 });
       await page1.keyboard.press("Tab");
@@ -194,6 +203,7 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
     }
   } catch (e: any) { errors.push("leak test: " + e.message.split("\n")[0]); }
 
+  console.log("[pp] pre-accept", Date.now() - (deadline - 42000));
   const { accept, reject, frames } = await findButtons(page1);
   const bannerFound = Boolean(accept) || Boolean(cmp);
 
@@ -214,7 +224,8 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
     } catch (e: any) { errors.push("accept click failed: " + e.message.split("\n")[0]); }
   }
 
-  const fpRaw: { t: string; s: string }[] = await page1.evaluate(() => (window as any).__ppfp || []).catch(() => []);
+  console.log("[pp] post-accept", Date.now() - (deadline - 42000));
+  const fpRaw: { t: string; s: string }[] = await ev(page1, () => (window as any).__ppfp || []).catch(() => []);
   const fpSeen = new Set<string>();
   const fingerprinting = fpRaw.map((h) => {
     let host = ""; try { host = new URL(h.s).hostname; } catch { /* inline */ }
@@ -230,11 +241,12 @@ export async function scanSite(browser: Browser, inputUrl: string, opts: { scree
       await p.goto(policyLink.h, { waitUntil: "domcontentloaded", timeout: cap(20000, 1500) });
       try { await p.waitForLoadState("networkidle", { timeout: cap(8000, 1500) }); } catch { /* keep going */ }
       await p.waitForTimeout(cap(1500, 500));
-      policyText = (await p.evaluate(() => document.body?.innerText || "")).slice(0, 120000);
-      await p.close();
+      policyText = String(await ev(p, () => document.body?.innerText || "", "")).slice(0, 120000);
+      await within(p.close(), undefined, 3000);
     } catch (e: any) { errors.push("policy: " + e.message.split("\n")[0]); }
   }
-  await ctx1.close();
+  console.log("[pp] policy-done", Date.now() - (deadline - 42000));
+  await within(ctx1.close(), undefined, 4000);
 
   // ---- Assemble tracker hits, resolve server countries ----
   const toHits = async (m: Map<string, any>, phase: Phase): Promise<TrackerHit[]> =>

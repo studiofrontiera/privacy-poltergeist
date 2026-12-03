@@ -34,13 +34,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (hit && Date.now() - hit.at < 15 * 60_000) { res.setHeader("x-cache", "hit"); res.end(hit.body); return; }
     const browser = await launch();
     try {
-      const raw = await scanSite(browser, u.toString(), { screenshot: false });
+      const t0 = Date.now();
+      const raw = await Promise.race([
+        scanSite(browser, u.toString(), { screenshot: false }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("This site took too long to analyse (over 50 seconds). Please try again; heavy sites sometimes need a second attempt.")), 50_000)),
+      ]);
+      console.log("[pp] scan done", u.hostname, Date.now() - t0, "ms", raw.errors.join(" | "));
       if (raw.errors.some((x) => x.startsWith("load:")) && !raw.title && !raw.thirdPartyHosts.length)
         throw new Error("The site could not be opened from our scanner (it may block automated visits). No report was produced.");
       const body = JSON.stringify({ ...buildReport(raw, laws), jurisdiction });
       cache.set(key, { at: Date.now(), body });
       res.end(body);
-    } finally { await browser.close(); }
+    } finally { await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]); }
   } catch (e: any) {
     res.statusCode = 400;
     res.end(JSON.stringify({ error: String(e?.message ?? e).split("\n")[0], debug: q.get("debug") ? String(e?.message ?? e).slice(0, 3000) : undefined }));

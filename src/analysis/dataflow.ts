@@ -48,6 +48,8 @@ const P: [DataKind, RegExp][] = [
 const EMAIL_KEY = /(^|[\[_.])(em|email|e_?mail|mail|sha256_email|hashed_email|email_hash)\]?$/i;
 const PHONE_KEY = /(^|[\[_.])(ph|phone|phone_number|tel|mobile|sha256_phone)\]?$/i;
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+// hex digests, or base64/base64url digests (Google encodes SHA-256 this way), possibly prefixed like "tv.1~em."
+const HASHLIKE = /[a-f0-9]{32,64}|[A-Za-z0-9_\-+\/]{40,}/i;
 const HEX = /^[a-f0-9]{32}$|^[a-f0-9]{40}$|^[a-f0-9]{64}$/i;
 const SYNC_RE = /(usersync|user-sync|user_sync|cookiesync|cookie-sync|cookie_sync|getuid|setuid|idsync|id-sync|idmatch|cm\.g\.doubleclick|\/sync\b|\/match\b|\/pixel\/sync|\/usermatch|\/um\?|\/cksync|\/rtset|\/csync)/i;
 
@@ -84,8 +86,14 @@ export function classifyRequest(r: ReqRecord, ctx: { siteHost: string; title?: s
     const k = kRaw.trim();
     const leaf = k.replace(/.*[\[.]/, "").replace(/\]$/, "");
     if (!v) continue;
-    if (EMAIL_KEY.test(k) || EMAIL_KEY.test(leaf)) { add(EMAIL_RE.test(v) ? "email" : HEX.test(v) ? "email-hash" : "email", k); continue; }
-    if (PHONE_KEY.test(k) || PHONE_KEY.test(leaf)) { add(HEX.test(v) ? "phone-hash" : "phone", k); continue; }
+    if (EMAIL_KEY.test(k) || EMAIL_KEY.test(leaf)) {
+      if (EMAIL_RE.test(decodeSafe(v))) add("email", k); else if (HASHLIKE.test(v)) add("email-hash", k);
+      continue;
+    }
+    if (PHONE_KEY.test(k) || PHONE_KEY.test(leaf)) {
+      if (/^\+?[\d\s()-]{8,}$/.test(decodeSafe(v))) add("phone", k); else if (HASHLIKE.test(v)) add("phone-hash", k);
+      continue;
+    }
     if (EMAIL_RE.test(decodeSafe(v)) && !/^https?:/i.test(v)) { add("email", k); continue; }
     for (const [kind, re] of P) {
       if (!re.test(leaf)) continue;
@@ -160,6 +168,8 @@ export function canaryForms(email = CANARY): { how: string; value: string }[] {
     { how: "URL-encoded", value: encodeURIComponent(e) },
     { how: "Base64", value: Buffer.from(e).toString("base64").replace(/=+$/, "") },
     { how: "SHA-256 hash", value: h("sha256") },
+    { how: "SHA-256 hash (Base64)", value: createHash("sha256").update(e).digest("base64").replace(/=+$/, "") },
+    { how: "SHA-256 hash (Base64url)", value: createHash("sha256").update(e).digest("base64url") },
     { how: "SHA-1 hash", value: h("sha1") },
     { how: "MD5 hash", value: h("md5") },
   ];

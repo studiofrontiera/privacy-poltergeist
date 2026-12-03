@@ -64,3 +64,12 @@ test("report: Possessor, Shapeshifter and sensitive Watcher ghosts", () => {
   assert.equal(r.leakTest.leaks.length, 1);
   assert.ok(r.flows.find((f) => f.owner === "Meta")?.data.includes("email-hash"));
 });
+
+test("Google hashed e-mail format is a hash, not plain text; Base64url canary is caught", () => {
+  const b64 = createHash("sha256").update(CANARY).digest("base64url");
+  const k = kinds(R(`https://www.google.com/ccm/collect?en=page_view&em=tv.1~em.${b64}`));
+  assert.ok(k.includes("email-hash")); assert.ok(!k.includes("email"));
+  assert.ok(!kinds(R("https://www.google.com/ccm/collect?em=1")).includes("email"));
+  const leaks = findLeaks([R(`https://www.google.com/ccm/collect?em=tv.1~em.${b64}`)], "www.shop.test");
+  assert.match(leaks[0]?.how ?? "", /SHA-256 hash \(Base64/);
+});

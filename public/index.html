@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacy Poltergeist</title>
-<meta name="description" content="See which companies secretly collect your data on any website, and whether the privacy policy tells the truth.">
+<meta name="description" content="See which companies receive which personal data on any website, and how that compares with its cookie banner and privacy policy.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0a12;--panel:#15131f;--panel2:#1d1a2b;--ink:#ece8ff;--muted:#9a93b8;--glow:#a6ff7a;--crit:#ff4d6d;--high:#ff9f43;--med:#ffd166;--low:#7ad7ff;--line:#2b2740}
@@ -124,7 +124,7 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
     <div class="section on" id="sec-house"><div class="house" id="house"></div></div>
     <div class="section" id="sec-flows"><div id="leakbox"></div><table><thead><tr><th>Company</th><th>When</th><th>Country</th><th>What they receive</th></tr></thead><tbody id="ft"></tbody></table><div id="extra"></div></div>
     <div class="section" id="sec-trackers"><table><thead><tr><th>Company</th><th>Purpose</th><th>When</th><th>HQ</th><th>Server</th><th>Hosts</th></tr></thead><tbody id="tt"></tbody></table></div>
-    <div class="section" id="sec-policy"><table><thead><tr><th>The policy says</th><th>What we saw</th><th>Verdict</th></tr></thead><tbody id="pt"></tbody></table></div>
+    <div class="section" id="sec-policy"><table><thead><tr><th>The policy says</th><th>What we saw</th><th>Status</th></tr></thead><tbody id="pt"></tbody></table></div>
   </section>
 </main>
 <footer>Privacy Poltergeist reports what a browser observes on one visit and what the policy text says. It does not decide whether a law was broken: only the site's full documentation and a regulator or court can. Not legal advice. Built with Kiro for Kiroween 2026. Open source (MIT).</footer>
@@ -201,7 +201,7 @@ function render(r) {
   $("#extra").innerHTML = ex.join("");
   const p = r.policy, rows = [];
   const owners = [...new Set(r.trackers.map((t) => t.owner))];
-  if (!p.found) rows.push(["(no readable policy found)", "-", "&#10060; Missing"]);
+  if (!p.found) rows.push(["(no readable policy found)", "-", "&#9888;&#65039; Not found"]);
   else {
     if (p.claimsNoSale) rows.push([`"${p.evidence.noSale}"`, r.trackers.some((t) => t.category === "advertising") ? "Advertising networks receive visitor data" : "No ad networks seen", r.trackers.some((t) => t.category === "advertising") ? "&#9888;&#65039; Possible mismatch" : "&#9989; Consistent"]);
     if (p.claimsNoSharing) rows.push([`"${p.evidence.noShare}"`, owners.length + " third-party companies receive data", owners.length ? "&#9888;&#65039; Possible mismatch" : "&#9989; Consistent"]);

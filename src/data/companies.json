@@ -75,7 +75,7 @@
    "optOut": "https://www.amazon.com/adprefs"
   },
   "Microsoft": {
-   "what": "Microsoft: here its Clarity tool, which records visits for the site owner.",
+   "what": "Microsoft: Bing Ads and the Clarity visit-recording tool.",
    "acrossSites": true,
    "optOut": "https://account.microsoft.com/privacy/ad-settings"
   },

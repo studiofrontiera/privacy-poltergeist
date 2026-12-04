@@ -113,6 +113,35 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
 .st-act{margin-top:12px;font-size:14px;background:var(--panel2);border-radius:12px;padding:10px 12px}
 .st-act a{font-weight:600}
 .legend{color:var(--muted);font-size:13px;margin:0 0 12px}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 14px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile .ic{font-size:26px}.tile b{display:block;font-size:40px;line-height:1.05;font-weight:800}.tile span{color:var(--muted);font-size:13px}
+.tile.red b{color:var(--crit)}
+.vis{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:16px}
+.vis h4{margin:0 0 10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tl .step{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);min-width:70px}
+.tl .step i{font-style:normal;font-size:26px}
+.tl .arrow{color:var(--line);font-size:22px}
+.tl .grp{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-radius:14px;border:1px dashed var(--line);max-width:360px}
+.tl .grp.pre{border-color:#ff4d6d66;background:#ff4d6d10}.tl .grp.post{border-color:#7ad7ff66;background:#7ad7ff10}
+.dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#0b0a12;cursor:default}
+.sankey svg{width:100%;height:auto;display:block}
+.sankey text{font:13px Inter,sans-serif;fill:var(--ink)}
+.sankey path{fill:none;stroke-width:2.2;opacity:.55;transition:opacity .15s}
+.sankey g.n{cursor:pointer}
+.sankey.dim path{opacity:.06}.sankey.dim path.on{opacity:.95;stroke-width:3}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.cc{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--low);border-radius:16px;padding:14px}
+.cc.pre{border-top-color:var(--crit)}
+.cc .h{display:flex;gap:10px;align-items:center}.cc .h b{font-size:17px}.cc .h small{display:block;color:var(--muted);font-size:12px}
+.cc .icons{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+.cc .icons span{background:var(--panel2);border-radius:10px;padding:5px 8px;font-size:13px}
+.cc .icons span.hot{background:#ff4d6d22;color:#ffb3c0}
+.cc .badges{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.cc details{margin-top:10px;font-size:13px;color:var(--muted)}.cc details summary{cursor:pointer;color:var(--glow)}
+.cc details p{margin:6px 0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -147,9 +176,9 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
         <div class="val"><div class="grade" id="grade">A</div><small><span id="score">100</span>/100 transparency</small></div></div>
       <div>
         <p class="headline" id="headline"></p>
-        <ul class="plain" id="plain"></ul>
+        <div class="tiles" id="tiles"></div>
         <div class="site" id="site"></div>
-        <div class="stats" id="stats"></div>
+        <div class="stats" id="stats" style="display:none"></div>
         <div class="note" id="juris"></div>
         <div class="note">Observations from one automated visit by a new visitor. Each finding shows what the site may legitimately argue and what we cannot see from outside.</div>
         <div class="actions"><button class="ghost" id="share">Copy share link</button><button class="ghost" id="dl">Download JSON</button></div>
@@ -163,7 +192,11 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
       <div class="tab" data-tab="policy">Policy vs reality</div>
       <label class="tab" style="margin-left:auto"><input type="checkbox" id="ownerMode"> I own this site: show laws & fixes</label>
     </div>
-    <div class="section on" id="sec-who"><p class="legend">One card per company, most personal data first. <span style="color:var(--crit)">Red edge</span>: got data before you could answer the cookie banner. <span style="color:var(--low)">Blue edge</span>: after you clicked "Accept".</p><div class="stories" id="stories"></div></div>
+    <div class="section on" id="sec-who">
+      <div class="vis"><h4>When did they get it?</h4><div class="tl" id="timeline"></div></div>
+      <div class="vis sankey" id="sankeyBox"><h4>Which data went to whom <small style="text-transform:none;letter-spacing:0">(tap a company or a data type)</small></h4><div id="sankey"></div></div>
+      <div class="cgrid" id="stories"></div>
+    </div>
     <div class="section" id="sec-house"><div class="house" id="house"></div></div>
     <div class="section" id="sec-flows"><div id="leakbox"></div><table><thead><tr><th>Company</th><th>When</th><th>Country</th><th>What they receive</th></tr></thead><tbody id="ft"></tbody></table><div id="extra"></div></div>
     <div class="section" id="sec-trackers"><table><thead><tr><th>Company</th><th>Purpose</th><th>When</th><th>HQ</th><th>Server</th><th>Hosts</th></tr></thead><tbody id="tt"></tbody></table></div>
@@ -215,24 +248,49 @@ async function scan(url) {
 }
 
 
-const HOTK = new Set(["email","phone","email-hash","phone-hash","session-replay","location"]), WARMK = new Set(["persistent-id","click-id","page-url","search-query","page-title"]);
-const POLICY = { named: "✅ Yes, the privacy policy names this company.", generic: "ℹ️ Not by name. The policy describes recipients only as a group (for example \"advertising partners\").", "not-found": "⚠️ We could not find this company in the privacy policy text we read.", "no-policy": "⚠️ We could not read a privacy policy for this site." };
+const KIND = {"page-url":["📄","Page"],"page-title":["🏷️","Page title"],"referrer":["↩️","Came from"],"persistent-id":["🆔","Tracking ID"],"click-id":["🎯","Ad click"],"device":["📱","Device"],"location":["📍","Location"],"email":["✉️","E-mail"],"email-hash":["🔐","E-mail (hashed)"],"phone":["☎️","Phone"],"phone-hash":["🔐","Phone (hashed)"],"search-query":["🔍","Search"],"ip-address":["🌐","IP / city"],"session-replay":["🎥","Recording"]};
+const COLORS = ["#a6ff7a","#ffd166","#7ad7ff","#ff9f43","#c3a6ff","#ff8fab","#5ee6c3","#f7f48b","#9ad0ff","#ffb37a"];
+const colorOf = (i) => COLORS[i % COLORS.length];
+const flagOf = (cc) => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 127397 + c.charCodeAt(0))) : "🏳️";
+function kindsOf(s) { const k = s.received.map((d) => d.kind); if (s.formLeak && !k.includes("email-hash")) k.unshift("email-hash"); return k; }
+function renderTiles(r) {
+  const S = r.stories || [], pre = S.filter((s) => s.when === "before-consent").length, cross = S.filter((s) => s.acrossSites).length;
+  const ctry = [...new Set(S.map((s) => s.countryCode))];
+  const contact = S.filter((s) => s.formLeak || s.received.some((d) => /email|phone/.test(d.kind))).length;
+  const t = [["🏢", S.length, "companies got data", ""], ["⏱️", pre, "before you chose", pre ? "red" : ""], ["🌍", ctry.length, ctry.map(flagOf).join(" "), ""], ["👣", cross, "follow you to other sites", ""]];
+  if (contact) t.push(["✉️", contact, "got your contact data", "red"]);
+  if ((r.fingerprinting || []).length) t.push(["🧬", "Yes", "device fingerprint read", "red"]);
+  $("#tiles").innerHTML = t.map(([i, n, l, c]) => `<div class="tile ${c}"><div class="ic">${i}</div><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
+}
+function renderTimeline(S) {
+  const dots = (arr) => arr.map((s) => `<div class="dot" title="${esc(s.owner)}" style="background:${colorOf(S.indexOf(s))}">${esc(s.owner.slice(0, 2))}</div>`).join("") || '<span style="color:var(--muted);font-size:13px">nobody</span>';
+  const pre = S.filter((s) => s.when === "before-consent"), post = S.filter((s) => s.when !== "before-consent");
+  $("#timeline").innerHTML = `<div class="step"><i>🌐</i>Page opens</div><span class="arrow">→</span><div class="grp pre">${dots(pre)}</div><span class="arrow">→</span><div class="step"><i>🍪</i>Cookie banner</div><span class="arrow">→</span><div class="step"><i>✅</i>"Accept"</div><span class="arrow">→</span><div class="grp post">${dots(post)}</div>`;
+}
+function renderSankey(S) {
+  const kinds = [...new Set(S.flatMap(kindsOf))].sort((a, b) => Object.keys(KIND).indexOf(a) - Object.keys(KIND).indexOf(b));
+  if (!S.length) { $("#sankeyBox").style.display = "none"; return; } $("#sankeyBox").style.display = "";
+  const W = 900, rowL = 40, rowR = 40, H = Math.max(kinds.length * rowL, S.length * rowR) + 20;
+  const yL = (i) => 20 + i * ((H - 20) / kinds.length) + rowL / 2 - 10, yR = (i) => 20 + i * ((H - 20) / S.length) + rowR / 2 - 10;
+  let paths = "";
+  S.forEach((s, j) => kindsOf(s).forEach((k) => { const i = kinds.indexOf(k), x1 = 230, x2 = 640, y1 = yL(i), y2 = yR(j);
+    paths += `<path data-k="${k}" data-c="${j}" d="M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}" stroke="${s.when === "before-consent" ? "var(--crit)" : "var(--low)"}"/>`; }));
+  const left = kinds.map((k, i) => `<g class="n" data-k="${k}"><rect x="10" y="${yL(i) - 14}" width="220" height="28" rx="14" fill="${/email|phone|session/.test(k) ? "#ff4d6d33" : "#1d1a2b"}"/><text x="24" y="${yL(i) + 5}">${KIND[k][0]}  ${esc(KIND[k][1])}</text></g>`).join("");
+  const right = S.map((s, j) => `<g class="n" data-c="${j}"><circle cx="652" cy="${yR(j)}" r="10" fill="${colorOf(j)}"/><text x="670" y="${yR(j) + 5}">${esc(s.owner)} ${flagOf(s.countryCode)}</text></g>`).join("");
+  $("#sankey").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${paths}${left}${right}</svg>`;
+  const box = $("#sankeyBox");
+  box.querySelectorAll("g.n").forEach((g) => { g.onmouseenter = g.onclick = () => { box.classList.add("dim"); box.querySelectorAll("path").forEach((p) => p.classList.toggle("on", (g.dataset.k && p.dataset.k === g.dataset.k) || (g.dataset.c && p.dataset.c === g.dataset.c))); }; g.onmouseleave = () => box.classList.remove("dim"); });
+}
+const POLICY = { named: "✅ named in policy", generic: "ℹ️ policy: \"partners\"", "not-found": "⚠️ not in policy", "no-policy": "⚠️ no policy" };
 function renderStories(r) {
   const S = r.stories || [];
-  $("#stories").innerHTML = S.length ? S.map((s) => `
-    <article class="story ${s.when === "before-consent" ? "pre" : "post"}">
-      <div class="st-head"><div class="av">${esc(s.owner[0])}</div>
-        <div><div class="st-name">${esc(s.owner)}</div><div class="st-what">${esc(s.what)}</div></div>
-        <div class="st-tags"><span class="tg">${esc(s.role)}</span><span class="tg">${flag(s.countryCode).split(" ")[0]} ${esc(s.country)}</span><span class="tg ${s.when === "before-consent" ? "pre" : "post"}">${s.when === "before-consent" ? "before you chose" : "after you accepted"}</span></div></div>
-      <div class="st-one">${esc(s.oneLine)}</div>
-      <div class="st-grid">
-        <div><h5>What they received</h5><ul>${s.formLeak ? `<li class="hot">The test e-mail we typed into a form, sent as ${esc(s.formLeak.how)} before the form was submitted</li>` : ""}${s.received.filter((d) => !(s.formLeak && d.kind === "email-hash")).map((d) => `<li class="${HOTK.has(d.kind) ? "hot" : WARMK.has(d.kind) ? "warm" : ""}">${esc(d.text)}</li>`).join("")}</ul></div>
-        <div><h5>Why the site likely uses them</h5><p>${esc(s.why[0].toUpperCase() + s.why.slice(1))}.</p>
-          <h5 style="margin-top:10px">What this data is typically used for</h5><p>${esc(s.uses[0].toUpperCase() + s.uses.slice(1))}.</p></div>
-        <div><h5>Can they recognise you elsewhere?</h5><p>${s.acrossSites ? "Yes. Their code runs on many other websites, so the same browser can be recognised across them." : "Mostly no. This tool usually works for this one site only."}${s.syncedWith.length ? ` Your ID was also passed to or from: <b>${s.syncedWith.map(esc).join(", ")}</b>.` : ""}</p></div>
-        <div><h5>Named in the privacy policy?</h5><p>${POLICY[s.policyMentions] || ""}</p></div>
-      </div>
-      <div class="st-act"><b>What you can do:</b> ${s.when === "before-consent" ? "rejecting cookies would not have stopped this first transfer; " : "click \"Reject\" in the cookie banner next time; "}${s.optOut ? `manage ${esc(s.owner)} ads at <a href="${esc(s.optOut)}" target="_blank" rel="noopener">${esc(new URL(s.optOut).hostname)}</a>` : "block third-party cookies in your browser settings"}${s.extraOptOut ? `, or install the <a href="${esc(s.extraOptOut)}" target="_blank" rel="noopener">Google Analytics opt-out add-on</a>` : ""}.</div>
+  renderTiles(r); renderTimeline(S); renderSankey(S);
+  $("#stories").innerHTML = S.length ? S.map((s, j) => `
+    <article class="cc ${s.when === "before-consent" ? "pre" : ""}">
+      <div class="h"><div class="dot" style="background:${colorOf(j)}">${esc(s.owner.slice(0, 2))}</div><div><b>${esc(s.owner)}</b><small>${esc(s.role)} · ${flagOf(s.countryCode)} ${esc(s.country)}</small></div></div>
+      <div class="icons">${kindsOf(s).map((k) => `<span class="${/email|phone|session/.test(k) ? "hot" : ""}" title="${esc((s.received.find((d) => d.kind === k) || {}).text || "Typed form e-mail")}">${KIND[k][0]} ${esc(KIND[k][1])}</span>`).join("")}</div>
+      <div class="badges"><span>${s.when === "before-consent" ? "⏱️ before you chose" : "✅ after Accept"}</span><span>${s.acrossSites ? "👣 follows you" : "🏠 this site only"}</span><span>${POLICY[s.policyMentions] || ""}</span></div>
+      <details><summary>Why and what to do</summary><p><b>Who:</b> ${esc(s.what)}</p><p><b>Why sites use it:</b> ${esc(s.why)}.</p><p><b>Typical use:</b> ${esc(s.uses)}.</p>${s.syncedWith.length ? `<p><b>ID shared with:</b> ${s.syncedWith.map(esc).join(", ")}</p>` : ""}<p><b>You can:</b> ${s.optOut ? `<a href="${esc(s.optOut)}" target="_blank" rel="noopener">opt out at ${esc(new URL(s.optOut).hostname)}</a>` : "block third-party cookies in your browser"}.</p></details>
     </article>`).join("") : '<div class="clean">&#127773; No outside company received data from this visit.</div>';
 }
 function render(r) {
@@ -242,7 +300,6 @@ function render(r) {
   $("#arc").style.stroke = col; $("#grade").style.color = col;
   requestAnimationFrame(() => { $("#arc").style.transition = "stroke-dashoffset 1.2s"; $("#arc").style.strokeDashoffset = 540 - 540 * r.score / 100; });
   $("#headline").textContent = r.summary ? r.summary.title : r.headline;
-  $("#plain").innerHTML = (r.summary?.lines || []).map((l) => `<li>${esc(l)}</li>`).join("");
   renderStories(r);
   $("#juris").innerHTML = r.jurisdiction ? "<b>Laws applied:</b> " + r.jurisdiction.reasons.map(esc).join("; ") : "";
   $("#site").innerHTML = esc(r.site.title || "") + " &middot; " + esc(r.site.finalUrl) + " &middot; scanned " + new Date(r.site.scannedAt).toLocaleString();

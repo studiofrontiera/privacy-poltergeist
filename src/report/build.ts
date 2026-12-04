@@ -1,6 +1,7 @@
 import type { RawScan, TrackerHit } from "../scanner/scan.js";
 import { analyzePolicy, type PolicyClaims } from "../policy/analyze.js";
 import lawsData from "../data/laws.json" with { type: "json" };
+import { explainCompanies, plainSummary, type CompanyStory } from "./explain.js";
 import { analyzeFlows, findLeaks, type Flow, type IdSync, type Leak } from "../analysis/dataflow.js";
 
 export type LawId = "GDPR" | "CCPA" | "LGPD" | "CL21719";
@@ -34,6 +35,8 @@ export type Report = {
   policy: PolicyClaims & { url?: string };
   ghosts: Ghost[];
   flows: Flow[];
+  stories: CompanyStory[];
+  summary: { title: string; lines: string[] };
   idSyncs: IdSync[];
   fingerprinting: NonNullable<RawScan["fingerprinting"]>;
   permissions: { kind: string; script: string; thirdParty: boolean }[];
@@ -282,7 +285,11 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
     ? "No third-party trackers observed on this visit."
     : `${companies} compan${companies === 1 ? "y" : "ies"} receive data from this visit, ${preCompanies} before the cookie choice.`;
 
+  const stories = explainCompanies({ flows, idSyncs, leaks, policyText: raw.policy.text, genericRecipients: Boolean((policy as any).genericRecipients) });
+  const summary = plainSummary(stories, raw.consent.bannerFound);
+
   return {
+    stories, summary,
     site: { url: raw.url, finalUrl: raw.finalUrl, title: raw.title, scannedAt: raw.scannedAt, serverCountry: raw.siteCountry },
     score, grade, headline,
     counts: { personalDataTypes: new Set(flows.flatMap((f) => f.data)).size, trackers: raw.trackers.length, beforeConsent: pre.length, countries, companies, thirdPartyHosts: raw.thirdPartyHosts.length, cookiesBeforeConsent: raw.cookiesBeforeConsent.length },

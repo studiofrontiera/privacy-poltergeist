@@ -95,6 +95,24 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
 .hm-counter{position:absolute;left:18px;bottom:14px;color:var(--muted);font-size:14px}.hm-counter b{color:var(--ink);font-size:22px;margin:0 4px 0 12px}.hm-counter b:first-child{margin-left:0}
 .hm-tools{position:absolute;right:12px;top:12px;display:flex;gap:6px}.hm-tools button{padding:8px 12px;font-size:13px;border-radius:10px;background:#15131fcc;color:var(--ink);border:1px solid var(--line)}
 @media(max-width:700px){.hm-cap{font-size:16px}.hm-counter{font-size:12px}.hm-counter b{font-size:16px}}
+.plain{margin:8px 0 14px;padding:0;list-style:none}.plain li{margin:4px 0;padding-left:22px;position:relative;color:var(--ink)}.plain li:before{content:"👻";position:absolute;left:0;font-size:13px;top:2px}
+.stories{display:grid;gap:14px}
+.story{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.story.pre{border-left:4px solid var(--crit)}.story.post{border-left:4px solid var(--low)}
+.st-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.av{width:42px;height:42px;border-radius:12px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--glow);flex:none}
+.st-name{font-weight:800;font-size:19px}.st-what{color:var(--muted);font-size:14px}
+.st-tags{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tg{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.tg.pre{color:var(--crit);border-color:var(--crit)}.tg.post{color:var(--low);border-color:var(--low)}
+.st-one{font-size:18px;font-weight:600;margin:14px 0 10px}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}@media(max-width:700px){.st-grid{grid-template-columns:1fr}}
+.st-grid h5{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.st-grid p,.st-grid ul{margin:0;font-size:14px;line-height:1.5}.st-grid ul{padding-left:18px}
+.st-grid li.hot{color:var(--crit)}.st-grid li.warm{color:var(--med)}
+.st-act{margin-top:12px;font-size:14px;background:var(--panel2);border-radius:12px;padding:10px 12px}
+.st-act a{font-weight:600}
+.legend{color:var(--muted);font-size:13px;margin:0 0 12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -129,6 +147,7 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
         <div class="val"><div class="grade" id="grade">A</div><small><span id="score">100</span>/100 transparency</small></div></div>
       <div>
         <p class="headline" id="headline"></p>
+        <ul class="plain" id="plain"></ul>
         <div class="site" id="site"></div>
         <div class="stats" id="stats"></div>
         <div class="note" id="juris"></div>
@@ -137,13 +156,15 @@ h4{margin:22px 0 8px;color:var(--muted);font-weight:600}
       </div>
     </div>
     <div class="tabs">
-      <div class="tab on" data-tab="house">Haunted house</div>
+      <div class="tab on" data-tab="who">Who got your data</div>
+      <div class="tab" data-tab="house">Findings</div>
       <div class="tab" data-tab="flows">What data leaves</div>
       <div class="tab" data-tab="trackers">Who's watching</div>
       <div class="tab" data-tab="policy">Policy vs reality</div>
       <label class="tab" style="margin-left:auto"><input type="checkbox" id="ownerMode"> I own this site: show laws & fixes</label>
     </div>
-    <div class="section on" id="sec-house"><div class="house" id="house"></div></div>
+    <div class="section on" id="sec-who"><p class="legend">One card per company, most personal data first. <span style="color:var(--crit)">Red edge</span>: got data before you could answer the cookie banner. <span style="color:var(--low)">Blue edge</span>: after you clicked "Accept".</p><div class="stories" id="stories"></div></div>
+    <div class="section" id="sec-house"><div class="house" id="house"></div></div>
     <div class="section" id="sec-flows"><div id="leakbox"></div><table><thead><tr><th>Company</th><th>When</th><th>Country</th><th>What they receive</th></tr></thead><tbody id="ft"></tbody></table><div id="extra"></div></div>
     <div class="section" id="sec-trackers"><table><thead><tr><th>Company</th><th>Purpose</th><th>When</th><th>HQ</th><th>Server</th><th>Hosts</th></tr></thead><tbody id="tt"></tbody></table></div>
     <div class="section" id="sec-policy"><table><thead><tr><th>The policy says</th><th>What we saw</th><th>Status</th></tr></thead><tbody id="pt"></tbody></table></div>
@@ -193,17 +214,40 @@ async function scan(url) {
   finally { clearInterval(timer); }
 }
 
+
+const HOTK = new Set(["email","phone","email-hash","phone-hash","session-replay","location"]), WARMK = new Set(["persistent-id","click-id","page-url","search-query","page-title"]);
+const POLICY = { named: "✅ Yes, the privacy policy names this company.", generic: "ℹ️ Not by name. The policy describes recipients only as a group (for example \"advertising partners\").", "not-found": "⚠️ We could not find this company in the privacy policy text we read.", "no-policy": "⚠️ We could not read a privacy policy for this site." };
+function renderStories(r) {
+  const S = r.stories || [];
+  $("#stories").innerHTML = S.length ? S.map((s) => `
+    <article class="story ${s.when === "before-consent" ? "pre" : "post"}">
+      <div class="st-head"><div class="av">${esc(s.owner[0])}</div>
+        <div><div class="st-name">${esc(s.owner)}</div><div class="st-what">${esc(s.what)}</div></div>
+        <div class="st-tags"><span class="tg">${esc(s.role)}</span><span class="tg">${flag(s.countryCode).split(" ")[0]} ${esc(s.country)}</span><span class="tg ${s.when === "before-consent" ? "pre" : "post"}">${s.when === "before-consent" ? "before you chose" : "after you accepted"}</span></div></div>
+      <div class="st-one">${esc(s.oneLine)}</div>
+      <div class="st-grid">
+        <div><h5>What they received</h5><ul>${s.formLeak ? `<li class="hot">The test e-mail we typed into a form, sent as ${esc(s.formLeak.how)} before the form was submitted</li>` : ""}${s.received.filter((d) => !(s.formLeak && d.kind === "email-hash")).map((d) => `<li class="${HOTK.has(d.kind) ? "hot" : WARMK.has(d.kind) ? "warm" : ""}">${esc(d.text)}</li>`).join("")}</ul></div>
+        <div><h5>Why the site likely uses them</h5><p>${esc(s.why[0].toUpperCase() + s.why.slice(1))}.</p>
+          <h5 style="margin-top:10px">What this data is typically used for</h5><p>${esc(s.uses[0].toUpperCase() + s.uses.slice(1))}.</p></div>
+        <div><h5>Can they recognise you elsewhere?</h5><p>${s.acrossSites ? "Yes. Their code runs on many other websites, so the same browser can be recognised across them." : "Mostly no. This tool usually works for this one site only."}${s.syncedWith.length ? ` Your ID was also passed to or from: <b>${s.syncedWith.map(esc).join(", ")}</b>.` : ""}</p></div>
+        <div><h5>Named in the privacy policy?</h5><p>${POLICY[s.policyMentions] || ""}</p></div>
+      </div>
+      <div class="st-act"><b>What you can do:</b> ${s.when === "before-consent" ? "rejecting cookies would not have stopped this first transfer; " : "click \"Reject\" in the cookie banner next time; "}${s.optOut ? `manage ${esc(s.owner)} ads at <a href="${esc(s.optOut)}" target="_blank" rel="noopener">${esc(new URL(s.optOut).hostname)}</a>` : "block third-party cookies in your browser settings"}${s.extraOptOut ? `, or install the <a href="${esc(s.extraOptOut)}" target="_blank" rel="noopener">Google Analytics opt-out add-on</a>` : ""}.</div>
+    </article>`).join("") : '<div class="clean">&#127773; No outside company received data from this visit.</div>';
+}
 function render(r) {
   current = r; $("#status").innerHTML = ""; $("#result").style.display = "block";
   $("#grade").textContent = r.grade; $("#score").textContent = r.score;
   const col = r.score >= 75 ? "var(--glow)" : r.score >= 45 ? "var(--med)" : "var(--crit)";
   $("#arc").style.stroke = col; $("#grade").style.color = col;
   requestAnimationFrame(() => { $("#arc").style.transition = "stroke-dashoffset 1.2s"; $("#arc").style.strokeDashoffset = 540 - 540 * r.score / 100; });
-  $("#headline").textContent = r.headline;
+  $("#headline").textContent = r.summary ? r.summary.title : r.headline;
+  $("#plain").innerHTML = (r.summary?.lines || []).map((l) => `<li>${esc(l)}</li>`).join("");
+  renderStories(r);
   $("#juris").innerHTML = r.jurisdiction ? "<b>Laws applied:</b> " + r.jurisdiction.reasons.map(esc).join("; ") : "";
   $("#site").innerHTML = esc(r.site.title || "") + " &middot; " + esc(r.site.finalUrl) + " &middot; scanned " + new Date(r.site.scannedAt).toLocaleString();
   const c = r.counts;
-  $("#stats").innerHTML = [[r.ghosts.length, "findings"], [c.companies, "companies receiving data"], [c.personalDataTypes ?? 0, "kinds of personal data sent"], [c.beforeConsent, "before consent"], [c.countries.length, "countries: " + c.countries.join(", ")]]
+  $("#stats").innerHTML = [[c.companies, "companies receiving data"], [c.personalDataTypes ?? 0, "kinds of personal data sent"], [c.beforeConsent, "before consent"], [c.countries.length, "countries: " + c.countries.join(", ")]]
     .map(([n, l]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
   $("#house").innerHTML = r.ghosts.length ? r.ghosts.map((g) => `
     <article class="g sev-${g.severity}">

@@ -1,0 +1,319 @@
+{
+ "_note": "Plain-language profiles of the companies in trackers.json. 'what' = who they are, 'why' = why a site usually adds them, 'uses' = what this kind of data is typically used for (from the companies' own product descriptions), 'acrossSites' = the company's code runs on many unrelated sites, so it can recognise the same browser across them. Opt-out links only where an official page is well known; otherwise null and the UI falls back to general tools.",
+ "categories": {
+  "advertising": {
+   "label": "Advertising",
+   "why": "to show you ads later (also on other sites and apps) and to measure whether its own ads led to a sale",
+   "uses": "building an interest profile for ad targeting, retargeting (\"you looked at this, here it is again\"), and counting conversions"
+  },
+  "social": {
+   "label": "Social network",
+   "why": "for share buttons, embedded posts or social login",
+   "uses": "linking your visit to your social account if you are logged in, and ad targeting"
+  },
+  "analytics": {
+   "label": "Visitor statistics",
+   "why": "to count visitors and see which pages work",
+   "uses": "traffic reports for the site owner; some providers also use the data to improve their own products"
+  },
+  "session-recording": {
+   "label": "Session recording",
+   "why": "to replay how visitors move, click and scroll, to fix confusing pages",
+   "uses": "a video-like replay of your visit: mouse moves, clicks, scrolls and sometimes what you type"
+  },
+  "marketing": {
+   "label": "Marketing automation",
+   "why": "to send e-mails, push notifications or personalised offers",
+   "uses": "linking your browsing to your e-mail or a customer profile"
+  },
+  "tag-manager": {
+   "label": "Tag manager",
+   "why": "to load other tracking tools from one place",
+   "uses": "on its own mostly plumbing; it decides which other companies get loaded"
+  },
+  "ab-testing": {
+   "label": "A/B testing",
+   "why": "to show different versions of the page and see which sells better",
+   "uses": "putting you in a test group and measuring what you do"
+  },
+  "monitoring": {
+   "label": "Error monitoring",
+   "why": "to catch technical errors and slow pages",
+   "uses": "error reports with your browser details and the page you were on"
+  },
+  "support-chat": {
+   "label": "Support chat",
+   "why": "for the chat bubble in the corner",
+   "uses": "chat history and visitor details for support agents"
+  },
+  "fingerprinting": {
+   "label": "Device fingerprinting",
+   "why": "fraud prevention or recognising returning visitors without cookies",
+   "uses": "an ID computed from your device's characteristics, which survives clearing cookies"
+  }
+ },
+ "companies": {
+  "Google": {
+   "what": "Google: Search, YouTube, Android and the largest online advertising network.",
+   "acrossSites": true,
+   "optOut": "https://myadcenter.google.com/",
+   "extraOptOut": "https://tools.google.com/dlpage/gaoptout"
+  },
+  "Meta": {
+   "what": "Meta: owner of Facebook, Instagram and WhatsApp.",
+   "acrossSites": true,
+   "optOut": "https://www.facebook.com/adpreferences/"
+  },
+  "TikTok (ByteDance)": {
+   "what": "TikTok, owned by the Chinese company ByteDance.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Amazon": {
+   "what": "Amazon: online store and advertising network (Amazon Ads).",
+   "acrossSites": true,
+   "optOut": "https://www.amazon.com/adprefs"
+  },
+  "Microsoft": {
+   "what": "Microsoft: here its Clarity tool, which records visits for the site owner.",
+   "acrossSites": true,
+   "optOut": "https://account.microsoft.com/privacy/ad-settings"
+  },
+  "LinkedIn (Microsoft)": {
+   "what": "LinkedIn, the professional network owned by Microsoft.",
+   "acrossSites": true,
+   "optOut": "https://www.linkedin.com/psettings/advertising"
+  },
+  "Xandr (Microsoft)": {
+   "what": "Xandr (AppNexus), Microsoft's ad exchange where ad space is auctioned in real time.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "X Corp": {
+   "what": "X, formerly Twitter.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Pinterest": {
+   "what": "Pinterest, the image-sharing network.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Snap": {
+   "what": "Snap, owner of Snapchat.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Criteo": {
+   "what": "Criteo: a French company specialised in retargeting ads.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Taboola": {
+   "what": "Taboola: the \"recommended for you\" sponsored-article boxes under news stories.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Outbrain": {
+   "what": "Outbrain: sponsored content recommendations on news sites.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "AdRoll": {
+   "what": "AdRoll: retargeting ads for online shops.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "GumGum": {
+   "what": "GumGum: in-image and contextual advertising.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Magnite": {
+   "what": "Magnite: an exchange that sells websites' ad space to advertisers.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "PubMatic": {
+   "what": "PubMatic: an exchange that auctions ad space in real time.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Quantcast": {
+   "what": "Quantcast: audience measurement and ad targeting.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Mercado Libre": {
+   "what": "Mercado Libre: Latin America's largest marketplace, here its ad network (Mercado Ads).",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Comscore": {
+   "what": "Comscore: measures audiences of websites for media ratings.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Yandex": {
+   "what": "Yandex: Russian search engine and its Metrica statistics tool.",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Yandex Metrica": {
+   "what": "Yandex Metrica (Russia): visitor statistics with visit replay (Webvisor).",
+   "acrossSites": true,
+   "optOut": null
+  },
+  "Hotjar": {
+   "what": "Hotjar (Contentsquare group): heatmaps and visit recordings.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "FullStory": {
+   "what": "FullStory: records full user sessions for product analytics.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Mouseflow": {
+   "what": "Mouseflow: session replay and heatmaps.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Smartlook (Cisco)": {
+   "what": "Smartlook (Cisco): session recordings.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Amplitude": {
+   "what": "Amplitude: product analytics (which buttons people click, funnels).",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Mixpanel": {
+   "what": "Mixpanel: product analytics.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Heap": {
+   "what": "Heap: captures every click automatically for analytics.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Twilio Segment": {
+   "what": "Segment (Twilio): collects visitor events once and forwards them to many other tools.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Matomo": {
+   "what": "Matomo: open-source visitor statistics, often self-hosted.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Plausible": {
+   "what": "Plausible: privacy-focused statistics without cookies.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Cloudflare": {
+   "what": "Cloudflare: network and security provider, here its Web Analytics.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "HubSpot": {
+   "what": "HubSpot: CRM and marketing e-mails.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Klaviyo": {
+   "what": "Klaviyo: e-mail and SMS marketing for online shops.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "OneSignal": {
+   "what": "OneSignal: browser push notifications.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "RD Station": {
+   "what": "RD Station (TOTVS, Brazil): marketing automation.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Optimizely": {
+   "what": "Optimizely: A/B testing.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Wingify (VWO)": {
+   "what": "VWO (Wingify, India): A/B testing and heatmaps.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "New Relic": {
+   "what": "New Relic: performance and error monitoring.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Sentry": {
+   "what": "Sentry: error monitoring for developers.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Intercom": {
+   "what": "Intercom: support chat and customer messaging.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "Zendesk": {
+   "what": "Zendesk: customer support chat and tickets.",
+   "acrossSites": false,
+   "optOut": null
+  },
+  "tawk.to": {
+   "what": "tawk.to: free live-chat widget.",
+   "acrossSites": false,
+   "optOut": null
+  }
+ },
+ "data": {
+  "page-url": "The exact page you opened, for example which product or article you looked at",
+  "page-title": "The title of the page, which often names the product or topic",
+  "referrer": "The page you came from (for example a Google search)",
+  "persistent-id": "A tracking ID stored in your browser, so they recognise you next time",
+  "click-id": "The ID of the ad you clicked, linking this visit to that ad",
+  "device": "Your device: screen size, browser, language, operating system",
+  "location": "Location details beyond your IP address",
+  "email": "Your e-mail address, readable as plain text",
+  "email-hash": "Your e-mail address in scrambled (hashed) form. It cannot be read back, but the company can match it to an account that has the same e-mail",
+  "phone": "Your phone number, readable",
+  "phone-hash": "Your phone number in scrambled (hashed) form, used for matching to an account",
+  "search-query": "What you typed in the site's search box",
+  "ip-address": "Your IP address, which reveals your approximate city and internet provider. Every connection sends it",
+  "session-replay": "A recording of how you move, click, scroll and sometimes type on the page"
+ },
+ "countries": {
+  "US": "United States",
+  "CN": "China",
+  "FR": "France",
+  "RU": "Russia",
+  "IL": "Israel",
+  "DE": "Germany",
+  "GB": "United Kingdom",
+  "IE": "Ireland",
+  "NL": "Netherlands",
+  "IN": "India",
+  "BR": "Brazil",
+  "AR": "Argentina",
+  "CL": "Chile",
+  "CZ": "Czechia",
+  "DK": "Denmark",
+  "EE": "Estonia",
+  "SE": "Sweden",
+  "JP": "Japan",
+  "CA": "Canada",
+  "UY": "Uruguay",
+  "ES": "Spain",
+  "MT": "Malta",
+  "NZ": "New Zealand"
+ }
+}

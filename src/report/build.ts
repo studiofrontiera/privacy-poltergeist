@@ -286,7 +286,7 @@ export function buildReport(raw: RawScan, laws: LawId[] = ["GDPR", "CCPA", "LGPD
     : `${companies} compan${companies === 1 ? "y" : "ies"} receive data from this visit, ${preCompanies} before the cookie choice.`;
 
   const stories = explainCompanies({ flows, idSyncs, leaks, policyText: raw.policy.text, genericRecipients: Boolean((policy as any).genericRecipients) });
-  const summary = plainSummary(stories, raw.consent.bannerFound);
+  const summary = plainSummary(stories, raw.consent.bannerFound, fp);
 
   return {
     stories, summary,

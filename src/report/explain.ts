@@ -85,16 +85,18 @@ export function explainCompanies(input: { flows: Flow[]; idSyncs: IdSync[]; leak
 }
 
 /** The 5-second summary at the top of the report. */
-export function plainSummary(stories: CompanyStory[], consentBanner: boolean) {
+export function plainSummary(stories: CompanyStory[], consentBanner: boolean, fingerprint: { technique: string; thirdParty: boolean }[] = []) {
   const before = stories.filter((s) => s.when === "before-consent");
   const countries = [...new Set(stories.map((s) => s.country))];
   const recognise = stories.filter((s) => s.acrossSites).length;
   const contact = stories.filter((s) => s.formLeak || s.received.some((r) => ["email", "phone", "email-hash", "phone-hash"].includes(r.kind)));
   const lines: string[] = [];
-  if (!stories.length) return { title: "No outside companies received data from this visit.", lines };
+  if (!stories.length && !fingerprint.length) return { title: "No outside companies received data from this visit.", lines };
   lines.push(`${stories.length} outside compan${stories.length === 1 ? "y" : "ies"} received data from your visit, in ${countries.length} countr${countries.length === 1 ? "y" : "ies"} (${countries.slice(0, 4).join(", ")}${countries.length > 4 ? "…" : ""}).`);
   if (before.length) lines.push(consentBanner ? `${before.length} of them got it before you could answer the cookie banner.` : `The site shows no cookie banner, so you were never asked.`);
   if (recognise) lines.push(`${recognise} of them run on many other websites too, so they can recognise your browser from site to site.`);
   if (contact.length) lines.push(`${contact.map((s) => s.owner).join(", ")} received your contact details in some form.`);
+  const fpKinds = [...new Set(fingerprint.map((f) => ({ canvas: "canvas drawing", webgl: "graphics card", audio: "audio chip", fonts: "installed fonts" } as Record<string, string>)[f.technique] ?? f.technique))];
+  if (fpKinds.length) lines.push(`${fingerprint.some((f) => !f.thirdParty) ? "The site's own code" : "A script on the page"} reads your device's "fingerprint" (${fpKinds.join(", ")}). That can recognise your browser even after you delete cookies.`);
   return { title: `${stories.length} companies know you were here`, lines };
 }
